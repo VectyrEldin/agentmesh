@@ -1,0 +1,38 @@
+# verify-cloud 分阶段阻断证据位（§13.2 行 1914–1925 / 1969–1979 / 开发流程 §6.2 行 427–437）
+version: 1
+# 三档同源硬断言（§2.3 行 336 / §13.2 行 1955）：CI 以 github.sha 注入同一 git-sha
+git_sha: "${AGENTMESH_GIT_SHA}"
+scope: stage-7-dep-d-ci-evidence
+declaration: anchor-only-not-declared
+assertion_phase: "11"
+job: verify-cloud
+runs_on: ubuntu-latest
+blocking_from: "§14 里程碑 Phase 9 / GA 门禁阻断（§1.3.2 行 139 / D39）"
+carrier: "CI kind/k3d + 按量临时云资源（§1.3.2 行 139；仅证据位，D61）"
+matrix: { cloud: [ack, tke, cce, eks, aks] }
+transferred_to_ci: true
+
+command_evidence:
+  - "kind create cluster（或 k3d，§13.2 行 1917）"
+  - "helm install agentmesh deploy/portable/charts/agentmesh -f deploy/portable/charts/agentmesh/values-prod.yaml"
+  - "kubectl rollout status deploy/agentmesh-orchestrator --timeout=180s"
+  - "kubectl apply -k deploy/portable/kustomize/overlays/prod"
+  - "cosign verify --certificate-oidc-issuer <issuer> <image>@<digest>（仅命令证据位，疑问 1 A）"
+  - "kubectl apply -f deploy/portable/argocd/applicationset.yaml && argocd app diff agentmesh-prod"
+  - "helm install agentmesh deploy/portable/charts/agentmesh -f deploy/portable/values-${cloud}.yaml（§13.2 行 1973）"
+  - "kubectl rollout status deploy/agentmesh-orchestrator（§13.2 行 1974）"
+  - "bash tools/assert_cloud_overlay.sh ${cloud}（§13.2 行 1975）"
+  - "bash tools/assert_same_git_sha.sh（§13.2 行 1976）"
+
+assertions:
+  - "五家云逐家加载 values-{cloud}.yaml 跑离线 smoke；不一套 Helm 打天下（§3.5 行 683）"
+  - "逐家核对云托管组件版本天花板（pgvector / Redis·Valkey / Kafka / 对象存储）、Ingress 注解、凭据源（§2.3 行 338）"
+  - "GA 前五家全绿（§13.2 行 1979）；任一未绿即阻断 GA（§2.3 行 338）"
+  - "同源 ABI + 配置 key 集合一致性硬断言（§2.3 行 336 / §13.2 行 1976）"
+  - "External Secrets / KEDA ScaledObject / 同源 ABI 断言生效检查（开发流程 §6.2 行 437）"
+  - "验证前移 CI；本机只跑 Dev-Local（§13.2 行 1940 / 开发流程 §6.2 行 462）"
+
+smoke_mode: "离线断言脚本 + 固定测试向量（疑问 2 A）"
+real_cloud_resources: anchor-only-not-declared
+ga_end_to_end: "GA 前在按量临时云资源跑端到端（§13.2 行 1924；仅登记，D61）"
+green_declared: false

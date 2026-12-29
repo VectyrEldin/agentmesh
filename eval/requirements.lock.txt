@@ -1,0 +1,5 @@
+# AgentMesh 评估子系统依赖锁（开发文档 §13.2 eval-tests / §16.1 / §16.6）
+# 只列当前 GA 正式版；升级走 chore(deps) PR + version-drift + agentmeshPolicy。
+# 本地零第三方 import 的断言载体仍可用 `python3 eval/tests/suite.py` 直接运行。
+pytest==9.2.0
+pytest-cov==7.1.0

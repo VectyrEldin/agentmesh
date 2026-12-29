@@ -1,0 +1,16 @@
+{
+  "pluginId": "mcp.placeholder",
+  "type": "mcp",
+  "sandboxLevel": "L1",
+  "publisher": "internal",
+  "resources": {
+    "cpuMillis": 500,
+    "memoryBytes": 134217728,
+    "concurrency": 2,
+    "timeoutMillis": 5000
+  },
+  "capabilities": [],
+  "minPlatformVersion": "1.0.0",
+  "transport": "Streamable HTTP",
+  "tools": ["placeholder.echo"]
+}

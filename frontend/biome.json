@@ -1,0 +1,15 @@
+{
+  "linter": {
+    "enabled": true,
+    "rules": {
+      "suspicious": {
+        "noRestrictedGlobals": {
+          "level": "error",
+          "options": { "deniedGlobals": ["Date"] }
+        }
+      }
+    }
+  },
+  "formatter": { "enabled": true, "indentStyle": "space", "lineWidth": 100 },
+  "vcs": { "enabled": true, "clientKind": "git", "useIgnoreFile": true }
+}

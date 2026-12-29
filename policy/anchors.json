@@ -1,0 +1,19 @@
+{
+  "declaration": "anchor-only-not-declared",
+  "assertion_phase": "11",
+  "ci_link_check_job": "文档链接校验（开发文档 §13.2 行 1979）",
+  "merge_sources": [
+    "policy/phase3-anchors.yaml",
+    "policy/phase4-anchors.yaml",
+    "policy/phase5-anchors.yaml",
+    "policy/phase6-anchors.yaml",
+    "policy/phase7-anchors.yaml",
+    "policy/phase8-anchors.yaml"
+  ],
+  "merge_at": "§14 里程碑 Phase 11（§16.5 全项断言）",
+  "anchors": "anchor-only-not-declared",
+  "precise_entries_pending": "后续官方契约执行令 + CI 文档链接校验 job 收口（疑问 4 A 同类 / D60 / D93）",
+  "single_entry_point": "./gradlew agentmeshPolicy（§16.8 行 2275–2277）",
+  "docs_scan_boundary": "docs/** 不进 agentmesh-policy 扫描口径（§16.8 / 开发流程 §4.3 / D69）",
+  "stage_numbering_note": "执行令阶段编号 ≠ §14 里程碑 Phase（D65）"
+}

@@ -1,0 +1,10 @@
+# Kustomize 契约 — 项目自定证据位规格（§3.4 行 634 / 642 / §13.2 行 1920 / 疑问 4 A / D57）
+version: 1
+declaration: anchor-only-not-declared
+assertion_phase: "11"
+layout: "kustomize/{base,overlays/{dev,staging,prod}}"
+allowed_overrides: ["replicas", "resources", "连接串"]
+diff_minimization: "prod overlay 若 50 个 patch、dev 只有 2 个，说明抽象错了（§3.4 行 642）"
+command_evidence: "kubectl apply -k deploy/portable/kustomize/overlays/prod（§13.2 行 1920）"
+release_artifact: "agentmesh-chart-1.0.0.tgz + kustomize overlays + ArgoCD ApplicationSet（开发流程 §9.4 行 849）"
+precise_structure: anchor-only-not-declared

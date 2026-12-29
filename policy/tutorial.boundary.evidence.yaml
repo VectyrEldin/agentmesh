@@ -1,0 +1,24 @@
+# 教程 / 门禁边界证据位（疑问 1 A / D69 / D84 / D86 / D77）
+version: 1
+scope: stage-8-tutorial-boundary
+declaration: anchor-only-not-declared
+assertion_phase: "11"
+
+scan_boundary:
+  agentmesh_policy_scope: "源码 / *.gradle.kts / .github/workflows/*.yml / Dockerfile / deploy/**"
+  docs_excluded: true
+  anchor: "开发文档 §16.8 / 开发流程 §4.3 三零 + 版本基线（统一规则集）行"
+  terminology_hook: "术语一致性（可选启用）仅查 docs/**/*.md 中「扩展」是否被当作「插件」同义混称；本阶段不启用"
+
+no_new_gate:
+  single_entry: "./gradlew agentmeshPolicy（§16.8 行 2275–2277）"
+  rule_ids_as_alias: true
+  new_gradle_task: false
+  new_ci_job: false
+  anchors_merge: "policy/anchors.json 按 D60 在 Phase 11 合并 phase3–phase8 anchors"
+
+inherited:
+  dev_local: "C2 非部署、非生产、不产晋级制品（开发文档 §1.3 行 88 / §1.3.1 行 114）"
+  verification_entries: "D24 三条并列，不删任一"
+  evidence_phase: "承阶段 1–7「只登记、不提前声明启用；Phase 11 做 §16.5 全项断言」"
+  credentials: "真实 LLM API Key / 插件市场地址 / 签名私钥 / OIDC 身份 / Registry 凭据继续后置到阶段 0 #16 与宪法第一节第 2/5 类停问点"

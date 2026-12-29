@@ -1,0 +1,11 @@
+# Dep-B 载体名按 §2.3 行 328；§3.3 行 583 注释名仅登记证据位（D49）
+server:
+  shutdown: graceful
+spring:
+  lifecycle:
+    timeout-per-shutdown-phase: 30s
+management:
+  endpoint:
+    health:
+      probes:
+        enabled: true

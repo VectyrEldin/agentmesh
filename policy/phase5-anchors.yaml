@@ -1,0 +1,61 @@
+# 阶段 5 证据位登记（承阶段 3 文件 43 / 阶段 4 文件 30 口径）
+# 只登记「已启用落点 / CI 断言 / 验收用例」三元组落点，不提前声明启用；
+# Phase 11 做 §16.5 全项断言。stage 为执行令阶段编号，非 §14 里程碑 Phase（D10）。
+version: 1
+scope: stage-5-plugin-isolation-skeleton
+declaration: anchor-only-not-declared
+assertion_phase: 11
+
+rules:
+  baseline:
+    - anchor: plugins/**/plugin.json + backend/plugin-runtime/PluginManifest.java
+      ci_assertion: sandboxLevel / publisher / resources / capabilities / minPlatformVersion 五段齐备；
+        组件为官方 GA / LTS 正式列车；主版本 ≥ §16 兼容下限；零补丁号
+      acceptance: 阶段 5 用例（community 提升 / 配额链 / 签名校验）
+    - anchor: backend/plugin-runtime/build.gradle.kts + gradle.lockfile（本机生成后入库）
+      ci_assertion: 零第三方坐标、零预发布列车；精确解析由 lock 与发布期 digest 保可复现
+      acceptance: verify-policy
+
+  no-preview:
+    - anchor: backend/plugin-runtime/** + backend/skill-sandbox/** + backend/module-structure/** + plugins/**
+      ci_assertion: 零预览 / 零实验开关 / 零实验编译器坐标与开关 / 零未 GA 发布列车；
+        wasip1 为稳定规范名、不在扫描命中项
+      acceptance: 阶段 5 共 26 份文件逐文件核对；不扫 docs/**
+
+  no-deprecated:
+    - anchor: backend/**/*.java + plugins/**/*.java
+      ci_assertion: 会话层废弃项 / 按名解析工具 / 旧序列化包 / 已移除项零命中；
+        jdeprscan --release 25 零命中；静态扫描与 CI 双执行零命中
+      acceptance: 预提交钩子 + CI 双执行（开发流程 §4.3）
+
+  feature-adoption:
+    - feature: L1 JPMS ModuleLayer + ServiceLoader 发现
+      enabled_at: backend/plugin-runtime/PluginModuleLoader.java + backend/skill-sandbox/JvmSandboxExecutor.java
+      ci_assertion: ModuleLayer 封装 / 层引用释放 / 服务发现静态检查
+      acceptance: ModuleLayerSandboxTest（零回归）
+    - feature: L3 解释器 + 解释器 SIMD + WasmGC 主机集成
+      enabled_at: backend/skill-sandbox/WasmSandboxExecutor.java
+      ci_assertion: 文档给定符号证据位登记；零实验编译器开关 / 坐标断言；capability 未声明即不可见
+      acceptance: CommunityPromotionTest + L3 SIMD / WasmGC 冒烟（Phase 11）
+    - feature: publisher=community 强制提升 L3
+      enabled_at: backend/plugin-runtime/SandboxLevelResolver.java + QuotaAwareSandboxExecutor.java
+      ci_assertion: isForcedUpgrade 静态断言 + delegate 路由断言 + 来源提升校验
+      acceptance: CommunityPromotionTest
+    - feature: 配额传递链三段
+      enabled_at: PluginManifest.java + PluginResourceManager.java + QuotaAwareSandboxExecutor.java
+      ci_assertion: resolve() 生成 ResourceQuota；装饰器透传；配额耗尽异常与回收断言
+      acceptance: QuotaChainTest
+    - feature: Ed25519 安装时验签
+      enabled_at: backend/plugin-runtime/SignatureContract.java + PlaceholderSigner.java
+      ci_assertion: 占位测试向量有效 / 篡改 / 外来公钥三态断言；零密钥材料落盘
+      acceptance: SignatureVerificationTest
+    - feature: Spring Modulith 模块边界（R9 不替代沙箱）
+      enabled_at: backend/module-structure/ApplicationModulesVerifyTest.java
+      ci_assertion: 文档给定 verify 符号证据位；业务模块边界与沙箱模块集合不相交
+      acceptance: ApplicationModulesVerifyTest；R9 仍于 Phase 11 收口
+
+  spring-official:
+    - anchor: 承阶段 3 文件 43 / 阶段 4 文件 30（单一栈 / 内置授权服务器模块 / OTel starter /
+        SessionPort 仅 PG 适配 / Modulith 边界）
+      ci_assertion: 后端五规则集断言不变；零第三方编排栈残留；Modulith 不替代 JPMS ModuleLayer / SandboxExecutor
+      acceptance: 阶段 3 单一栈回归 + 阶段 5 模块边界用例 + 阶段 11 R9 收口

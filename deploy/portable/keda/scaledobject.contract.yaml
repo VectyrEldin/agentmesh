@@ -1,0 +1,12 @@
+# KEDA ScaledObject 契约 — 项目自定证据位规格（§3.4 行 645 / §3.5 行 658 / 疑问 2 A / D62）
+version: 1
+declaration: anchor-only-not-declared
+assertion_phase: "11"
+trigger: "Kafka consumer lag（§3.4 行 645）"
+other_triggers_evidence: ["HTTP QPS", "Token 消耗率"]   # §3.5 行 658
+scale_to_zero: true
+mutual_exclusion: "同一 Deployment 禁止同时手写 HPA 与 KEDA ScaledObject（§3.4 行 645）"
+mutual_exclusion_reason: "两个控制器抢 replica 会反复横跳（§3.4 行 645）"
+acceptance: "KEDA 与手写 HPA 互斥 + 缩到零用例（D62，离线断言向量）"
+precise_triggers_fields: anchor-only-not-declared
+real_scaling: not-performed

@@ -1,0 +1,42 @@
+# Python 3.15 评估子系统配置（占位骨架）
+# 零第三方坐标；精确契约由后续官方契约执行令补齐（阶段 6 疑问 1 A）
+[project]
+name = "agentmesh-eval"
+version = "0.0.0"
+requires-python = ">=3.15"
+dependencies = []
+
+# 评估运行期工具链走 PEP 735 dependency-groups：project.dependencies 仍保持零第三方坐标（D29）
+[dependency-groups]
+dev = [
+  "pytest>=9.2,<10",
+  "pytest-cov>=7.1,<8"
+]
+
+[tool.pytest.ini_options]
+pythonpath = ["."]
+testpaths = ["tests"]
+
+[tool.agentmesh]
+standard_import_only = true
+explicit_encoding = "utf-8"
+test_runner = "pytest"
+type_checker = "pyright"
+formatter = "ruff"
+coverage_tool = "pytest-cov"
+dependency_declaration = "anchor-only-not-declared"
+assertion_phase = "11"
+
+# 组件显示名 + GA/LTS 大版本线 / 兼容下限，仅登记证据位，不写可解析坐标（D29）
+[tool.agentmesh.dependency_evidence]
+"Python" = "3.15"
+"uv" = "current-ga-line"
+"RAGAS" = "current-ga-line"
+"pytest" = "current-ga-line"
+"pytest-cov" = "current-ga-line"
+"ruff" = "current-ga-line"
+"pyright" = "current-ga-line"
+"pip-audit" = "current-ga-line"
+"Langfuse Python SDK" = ">=4.7"
+"Langfuse JS/TS SDK" = ">=5.4"
+"OWASP Top 10 LLM attack set" = "git-managed"

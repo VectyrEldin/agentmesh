@@ -1,0 +1,74 @@
+# 阶段 3 证据位登记（承阶段 1/2 口径）
+# 只登记「已启用落点 / CI 断言 / 验收用例」三元组落点，不提前声明启用；
+# Phase 11 做 §16.5 全项断言，避免 feature-adoption「声明未启用即失败」（§14 / §16.9）
+version: 1
+scope: phase-1-orchestrator-skeleton
+declaration: anchor-only-not-declared
+assertion_phase: 11
+
+rules:
+  baseline:
+    - anchor: deploy/profile.env
+      ci_assertion: DEPLOY_PROFILE=Dep-B,Dep-C,Dep-D 精确整行
+      acceptance: init-dev.sh 步骤 2
+    - anchor: deploy/dev/compose.dev.yml
+      ci_assertion: 默认 4 容器 + vector-qdrant 可选 profile + 逐容器 mem_limit + 非浮动镜像标签
+      acceptance: probe.sh 端口与 6379 归属断言
+    - anchor: gradle.lockfile + 发布期 digest 清单
+      ci_assertion: GA 列车 / 主版本下限 / 官方 advisory 安全下限 / 三档 git-sha 同源硬断言
+      acceptance: verify-policy
+
+  no-preview:
+    - anchor: backend/**/*.java + deploy/** + Dockerfile + .github/workflows/*.yml
+      ci_assertion: 源码 / 构建配置 / workflow / 部署目录全量扫描；零预览项、零实验开关、零实验编译器、零实验运行时路径
+      acceptance: 阶段 3 共 43 份文件逐文件核对；不扫 docs/**
+
+  no-deprecated:
+    - anchor: backend/**/*.java + 迁移脚本
+      ci_assertion: jdeprscan --release 25 零命中；会话层废弃项零命中；按名解析工具零命中；旧序列化包零命中
+      acceptance: 单元测试 + 预提交钩子双执行
+
+  feature-adoption:
+    - feature: 虚拟线程开关
+      enabled_at: application.yml + VirtualThreadStartupVerifier
+      ci_assertion: 启动日志 MARKER + jdeprscan --release 25 + 线程本地存储静态扫描
+      acceptance: 虚拟线程并发 >=500/s（AgentBudgetAndCancellationTest）
+    - feature: Session API 事件溯源
+      enabled_at: SessionPort / PgSessionStore / SessionApiCallSites
+      ci_assertion: 调用点断言 + tenant_id + workflow_id + session_id 三键绑定
+      acceptance: 跨租户会话渗透用例
+    - feature: 显式工具回调 + spring.ai.tools.limits.*
+      enabled_at: PlaceholderToolCallbacks / ToolLimits / application.yml
+      ci_assertion: 每工具 40 / 每轮 150 配置断言 + 工具注册静态检查
+      acceptance: McpToolingTest 限流与白名单用例
+    - feature: pgvector HNSW + halfvec + hnsw.iterative_scan
+      enabled_at: V1__init.sql / PgVectorAdapter / application.yml
+      ci_assertion: 扩展版本 >= 0.8.7 + 迭代扫描配置断言
+      acceptance: HNSW 召回回归 + 混合检索相关性用例
+    - feature: AgentBudget + 取消传播 + PG 唯一约束幂等
+      enabled_at: 治理三件套 / PgExecutionLedger / AuditWriter
+      ci_assertion: 节点配置缺失即拒绝 + 每次重试独立 trace / span
+      acceptance: AgentBudgetAndCancellationTest
+    - feature: ABAC + 审计分区 + 注入 L1
+      enabled_at: AbacEvaluator / R__partitions.sql / LayeredPromptInjectionDetector
+      ci_assertion: 规则词表纳入 Git + 分区唯一路径 + 拦截率下限
+      acceptance: InjectionAndAbacTest + 红队回归（Phase 6）
+    - feature: SCG GA 列车 + claim 与 ScopedValue 一致性
+      enabled_at: tenant-template.yaml / TenantBindingFilter / TenantKeyResolver
+      ci_assertion: GA 列车断言 + 过滤器顺序 / route id 唯一性 / 配额上限
+      acceptance: TenantContextTest
+    - feature: 四层抽象单一实现 + 语义缓存租户隔离
+      enabled_at: RedisCache / NoOpAcceleration / PgVectorAdapter / SemanticCacheScopeResolver
+      ci_assertion: 单一实现断言 + tenant 前缀 scope 断言
+      acceptance: SemanticCacheScopeTest
+
+  spring-official:
+    - anchor: SpringAiRuntime 唯一 @Primary
+      ci_assertion: 零第三方编排栈 import / 坐标；零预发布编排模块；自研 StateGraph 维持不动
+      acceptance: 单一栈回归 + StateGraphTest 条件边 / 自环 / 取消
+    - anchor: 内置授权服务器模块 + OTel starter + context-propagation
+      ci_assertion: 模块坐标 GA 断言 + 零手工装配 + 零自研协议栈
+      acceptance: SCG 到编排到工具 TraceId 贯通用例
+    - anchor: SessionPort 仅作 PG 持久化适配
+      ci_assertion: 会话模型由官方 API 承接；幂等靠 PG 唯一约束、不靠缓存层
+      acceptance: 跨租户会话渗透 + 连接复用用例

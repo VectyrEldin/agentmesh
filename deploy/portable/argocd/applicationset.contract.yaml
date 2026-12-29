@@ -1,0 +1,17 @@
+# ArgoCD ApplicationSet 契约 — 项目自定证据位规格（§3.4 行 635 / 643 / §13.2 行 1922）
+version: 1
+declaration: anchor-only-not-declared
+assertion_phase: "11"
+path: deploy/portable/argocd/applicationset.yaml
+application_per_env: true
+sync_policy:
+  dev: "automated: prune + selfHeal"
+  staging: "automated: prune + selfHeal"
+  prod: "手动或 sync-window"
+renderers: ["Helm", "Kustomize"]
+command_evidence:
+  - "kubectl apply -f deploy/portable/argocd/applicationset.yaml && argocd app diff agentmesh-prod（§13.2 行 1922）"
+  - "kubectl rollout undo / ArgoCD 上一 revision（§3.6 行 704 回滚路径）"
+generators: anchor-only-not-declared
+repo_url: anchor-only-not-declared
+real_sync: not-performed

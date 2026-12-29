@@ -1,0 +1,19 @@
+# Dep-D 逐家 overlay — AKS（开发文档 §3.5 行 681 / 683 / 685 / §16.7 行 2248）
+x-agentmesh-evidence:
+  declaration: anchor-only-not-declared
+  assertion_phase: "11"
+  cloud: aks
+  managed_k8s: AKS
+  pg_pgvector: "Azure DB for PG（pgvector 0.8.2 档）"
+  shared_state: "Azure Managed Redis（Redis Enterprise 独立版本线，无托管 Valkey）"
+  mq: "Event Hubs（Kafka 兼容）/ 云 Kafka"
+  object_storage: Blob
+  secret_source: "Key Vault"
+  ingress: "Application Gateway / AGIC；可选 APIM"
+  known_differences: "Blob 的 S3 兼容需经 MinIO Gateway 或 SDK endpoint 切换"
+  version_ceiling: "pgvector 0.8.2 档 / Azure Managed Redis 独立版本线（§3.5 行 685）"
+  fallback: "pgvector 低于安全下限 → 按 overlay 切性能档或先升级扩展（§3.5 行 665 / 685）"
+  overlay_only_keys: ["StorageClass", "Ingress 注解", "endpoint", "凭据源", "托管组件版本天花板与降级路径"]
+  chart_and_image_unchanged: true
+  smoke: "verify-cloud matrix cloud=aks（离线断言向量，疑问 2 A）"
+  real_endpoints: anchor-only-not-declared

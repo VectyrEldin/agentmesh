@@ -1,0 +1,16 @@
+# 发布期构建上下文裁剪（CI: docker buildx build -f deploy/portable/Dockerfile .）
+.git/
+.gradle/
+.idea/
+.workbuddy/
+**/build/
+**/node_modules/
+**/.next/
+**/dist/
+**/coverage/
+**/.venv/
+eval/.venv/
+frontend/web-console/.next/
+docs/
+*.md
+.env

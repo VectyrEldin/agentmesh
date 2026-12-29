@@ -1,0 +1,13 @@
+# Redis 8 ACL（Dev-Local 非部署档；绑 127.0.0.1，密钥不入 Git / 不入镜像层）
+# 依据：《开发文档》§5.1、§16.5；《开发流程》§4.3 Redis 8 ACL 审计项
+#
+# 破坏性变更审计点（Redis >= 8.0，§5.1 / 流程 §4.3）：
+#   @read  现含 FT.SEARCH  → 任何 +@read 用户实际获得搜索命令能力，须按最小权限复核
+#   @write 现含 JSON.SET   → 任何 +@write 用户实际获得 JSON 写入能力，须按最小权限复核
+# 因此下列规则按「默认全权 / 应用读写 / 只读 / 审计只读」四档登记，供 agentmesh-policy 静态审计。
+# 生产档（Dep-B/C/D）凭据由环境变量 / ConfigMap / External Secrets 注入，不复用本文件的免密形态（§5.3 / §3.4）。
+
+user default on nopass ~* +@all
+user agentmesh_app on nopass ~agentmesh:* +@read +@write
+user agentmesh_reader on nopass ~agentmesh:* +@read
+user agentmesh_auditor on nopass ~agentmesh:* +@all -@write

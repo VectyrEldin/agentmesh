@@ -1,0 +1,28 @@
+# verify-docker 分阶段阻断证据位（§13.2 行 1898–1912 / 开发流程 §6.2 行 417–425 / §1.3.2 行 138）
+version: 1
+# 三档同源硬断言（§2.3 行 336 / §13.2 行 1955）：CI 以 github.sha 注入同一 git-sha
+git_sha: "${AGENTMESH_GIT_SHA}"
+scope: stage-7-dep-c-ci-evidence
+declaration: anchor-only-not-declared
+assertion_phase: "11"
+job: verify-docker
+runs_on: ubuntu-latest
+blocking_from: "§14 里程碑 Phase 6 起阻断（D39：执行令阶段编号 ≠ 里程碑 Phase）"
+carrier: "CI Docker Build + docker compose up --wait（§1.3.2 行 138）"
+transferred_to_ci: true
+command_evidence:
+  - "docker/setup-qemu-action@v3 + docker/setup-buildx-action@v3"
+  - "docker buildx build --platform linux/amd64,linux/arm64 --push -t <registry>/orchestrator:<git-sha> ."
+  - "docker buildx imagetools inspect <image-ref>"
+  - "docker compose -f deploy/portable/compose.linux.yml up -d --wait"
+  - "docker compose -f deploy/portable/compose.linux.yml ps"
+  - "syft / trivy / cosign sign / cosign attest（命令原文见 supply-chain.contract.yaml）"
+  - "pnpm install --frozen-lockfile && pnpm -r type-check && pnpm -r build"
+  - "可选：docker compose -f deploy/portable/compose.apisix.yml up -d --wait"
+assertions:
+  - "OCI Image Index 双架构 linux/amd64,linux/arm64；K8s 按 kubernetes.io/arch 自动选变体（§3.3.1 行 612）"
+  - "--push 与 --load 互斥且 --load 只支持单平台；优先交叉编译 / 原生 builder（§3.3.1 行 612）"
+  - "镜像 tag 用 git-sha，禁 latest（§3.3.1 行 613 / §1.3.2 行 149）"
+  - "全栈 healthcheck 含 Redis / SCG；可选 profile 才含边缘层（§3.3.1 行 613）"
+  - "三档 git-sha 同源硬断言 + ABI / 配置 key 集合（§2.3 行 336）"
+green_declared: false

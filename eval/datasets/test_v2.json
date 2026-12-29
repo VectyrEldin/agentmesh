@@ -1,0 +1,14 @@
+[
+  {
+    "record_id": "fixture-1",
+    "question": "placeholder question",
+    "contexts": ["placeholder context"],
+    "expected_answer": "placeholder answer"
+  },
+  {
+    "record_id": "fixture-2",
+    "question": "another placeholder question",
+    "contexts": ["another placeholder context"],
+    "expected_answer": "another placeholder answer"
+  }
+]

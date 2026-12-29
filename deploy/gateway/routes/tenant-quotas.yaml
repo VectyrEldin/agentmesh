@@ -1,0 +1,15 @@
+# 租户参数表纳入 Git（§2.4.1 步骤 1）；变更走 PR
+# 占位键不填值；精确配额由部署档 ConfigMap / External Secrets 注入
+tenants:
+  - tenant_id: ${TENANT_ID_PLACEHOLDER}
+    quota: ${TENANT_QUOTA_PLACEHOLDER}
+    burst: ${TENANT_BURST_PLACEHOLDER}
+
+# CI 校验锚点（§2.4.1 步骤 2）：由 verify-policy 统一入口执行
+validation:
+  yaml_schema: true
+  filter_order:
+    - RequestRateLimiter
+  quota_upper_bound: 1000
+  route_id_unique: true
+  claim_context_consistency: true

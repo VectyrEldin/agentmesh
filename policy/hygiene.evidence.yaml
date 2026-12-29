@@ -1,0 +1,24 @@
+# hygiene 自动化门 / 五家云逐家门 证据位（§2.3 行 336–338 / §3.6 行 709 / 开发流程 §4.3 行 279）
+version: 1
+declaration: anchor-only-not-declared
+assertion_phase: "11"
+
+hygiene_classes: ["LF", "大小写", "权限位", "路径"]
+hygiene_evidence:
+  - "全量文本 LF、.sh 可执行位、密钥 0600、无大小写冲突（§2.3 行 337）"
+  - "统一 glibc 基线；变体禁用项按 §2.3 行 325 登记（禁词以代称引述）"
+  - "UTC + Temporal；禁裸 Date（§2.3 行 337 / 开发流程 §4.3 行 277）"
+  - "镜像 tag 非 latest（§1.3.2 行 149）"
+  - "java.nio.file.Path / node:path，禁止硬编码分隔符（开发流程附录 D 行 1105）"
+  - ".gitattributes 全量 eol=lf；预提交钩子与 CI 双执行（§2.3 行 337 / §16.8 行 2275）"
+
+three_gates:
+  - id: same-origin-gate
+    jobs: ["verify-policy", "verify-docker", "verify-cloud"]
+    assertion: "同一 git-sha 产出三档制品；SBOM + Ed25519/cosign 核验；ABI + 配置 key 集合比对；三档 manifest git-sha 不一致即失败（§2.3 行 336）"
+  - id: hygiene-gate
+    assertion: "预提交钩子 + CI 全量双执行（同一 agentmesh-policy 规则集）"
+  - id: five-cloud-gate
+    assertion: "verify-cloud matrix {ack,tke,cce,eks,aks} + 按量临时云资源；逐家 overlay smoke；GA 前五家全绿（§2.3 行 338）"
+
+carrier_equivalence: "application-dev.yml / application-prod-linux.yml / Compose environment / ConfigMap + External Secrets（§2.3 行 328）"

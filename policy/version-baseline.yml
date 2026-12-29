@@ -1,0 +1,181 @@
+# AgentMesh 统一版本基线（开发文档 §16.6 / §16.7 / §16.8）
+#
+# 单一数据源：./gradlew agentmeshPolicy、预提交钩子、verify-policy、version-drift 共用本文件。
+# 口径：正文只写大版本线 + 兼容下限 + 官方 advisory 安全下限 + GA 回退线，不写补丁号；
+#      精确补丁号只存在于 gradle/libs.versions.toml / pnpm-lock.yaml / uv.lock 与发布期 digest 清单。
+# 组件级 GA 判定只信官方 release feed；低一个大版本线即走 fallback。
+version: 1
+channel: official-release-feed
+deploy_profile: "Dep-B,Dep-C,Dep-D"
+assertion_phase: "11"
+single_entry: "./gradlew agentmeshPolicy"
+
+# §16.7 GA 回退线与兼容/安全下限（line = 当前 GA/LTS 大版本线，floor = 兼容下限）
+ga_lines:
+  jdk:
+    line: "25"
+    floor: "25"
+    fallback: "21 LTS"
+    channel: "Eclipse Temurin LTS"
+  spring_boot:
+    line: "4.2"
+    floor: "4.2.0"
+    fallback: "4.1.x"
+    security_floor: "CVE-2026-59425~59428 fixed train"
+  spring_cloud:
+    line: "2026.0"
+    floor: "2026.0.0"
+    fallback: "2025.1.x GA"
+    security_floor: "CVE-2026-59425~59428 fixed train"
+  spring_ai:
+    line: "2.1"
+    floor: "2.1.0"
+    fallback: "2.0.x GA"
+  spring_security:
+    line: "7"
+    floor: "7.0"
+    fallback: "6.5.x"
+  typescript:
+    line: "7"
+    floor: "7.0"
+    fallback: "@typescript/typescript6 / tsc6 bridge"
+  node:
+    line: "26"
+    floor: "26"
+    fallback: "24 LTS"
+  python:
+    line: "3.15"
+    floor: "3.15.0"
+    fallback: "3.14"
+  pgvector:
+    line: "0.8.7"
+    floor: "0.8.7"
+    fallback: "0.8.3+ emergency only"
+    security_floor: "0.8.3 HNSW vacuum / 0.8.6 0.8.7 IVFFlat overflow"
+  redis:
+    line: "8"
+    floor: "8.2"
+    fallback: "8.2 LTS"
+  postgres:
+    line: "18"
+    floor: "18"
+    fallback: "17"
+
+# §16.7 硬规则 1：非 GA 坐标（版本 catalog / BOM / 镜像 tag / 发布列车）
+forbidden_coordinates:
+  - "-RC"
+  - "-M1"
+  - "SNAPSHOT"
+  - "-alpha"
+  - "-beta"
+  - "-canary"
+  - "tsgo"
+  - "@typescript/native-preview"
+  - "2026.0.0-RC"
+  - "Valkey 9.2 RC"
+  - "spring-ai-agent"
+  - "spring-ai-graph-agent"
+
+# §16.7 硬规则 2 / §1.4 原则 11：零预览 / 零实验 / 零孵化
+forbidden_preview:
+  - "--enable-preview"
+  - "--experimental-"
+  - "-X lazy_imports"
+  - "node:ffi"
+  - "experimental.ppr"
+  - "experimental.agentUpgrade"
+  - "experimental.agentFeedback"
+  - "Build Adapters"
+  - "StructuredTaskScope"
+  - "JEP 505"
+  - "JEP 502"
+  - "JEP 507"
+  - "JEP 508"
+  - "tsgo"
+  - "@typescript/native-preview"
+  - "Endive Redline"
+  - "Cranelift"
+  - "Kotlin Experimental"
+  - "@OptIn(Experimental"
+  - "Spring AOT"
+  - "Native Image"
+  - "Vite Full Bundle"
+  - "Bundled Dev Mode"
+  - "incubating"
+
+# §1.4 原则 11：零废弃 / 零已移除
+forbidden_deprecated:
+  - "ChatMemory"
+  - "JdbcChatMemoryRepository"
+  - "MessageChatMemoryAdvisor"
+  - "PromptChatMemoryAdvisor"
+  - "DEFAULT_CONVERSATION_ID"
+  - "chat.options.model"
+  - "toolNames"
+  - "com.fasterxml.jackson"
+  - "middleware.ts"
+  - "ScopedValue.runWhere"
+  - "ScopedValue.callWhere"
+  - "ScopedValue.getWhere"
+  - "runWhere("
+  - "callWhere("
+  - "getWhere("
+  - "ZooKeeper"
+  - "RocksDB"
+  - "OtlpGrpcSpanExporter"
+  - "dev.langchain4j"
+
+# §16.5 矩阵：声明即需启用证据（path-glob :: token），缺失即失败
+# 路径为仓库相对路径；glob 仅支持文件名末段 * 通配。
+feature_evidence:
+  - "backend/agent-orchestrator/src/main/java/io/agentmesh/orchestrator/VirtualThreadStartupVerifier.java::spring.threads.virtual.enabled"
+  - "backend/agent-orchestrator/src/main/java/io/agentmesh/orchestrator/tenant/TenantContext.java::ScopedValue"
+  - "backend/agent-orchestrator/src/main/java/io/agentmesh/orchestrator/governance/AgentCancellation.java::newVirtualThreadPerTaskExecutor"
+  - "backend/agent-orchestrator/src/main/java/io/agentmesh/orchestrator/session/SessionPort.java::SessionPort"
+  - "backend/agent-orchestrator/src/main/java/io/agentmesh/orchestrator/mcp/ToolLimits.java::spring.ai.tools.limits"
+  - "backend/agent-orchestrator/src/main/java/io/agentmesh/orchestrator/mcp/PlaceholderToolCallbacks.java::ToolCallback"
+  - "backend/agent-orchestrator/src/main/resources/db/migration/V1__init.sql::uuidv7"
+  - "backend/agent-orchestrator/src/main/java/io/agentmesh/orchestrator/vector/PgVectorAdapter.java::hnsw.iterative_scan"
+  - "backend/agent-orchestrator/src/main/resources/application.yml::pgvector"
+  - "deploy/dev/compose.dev.yml::pgvector/pgvector:pg18"
+  - "frontend/web-console/proxy.ts::proxy"
+  - "frontend/web-console/next.config.ts::reactCompiler"
+  - "frontend/web-console/next.config.ts::cacheComponents"
+  - "frontend/shared/contracts.ts::Temporal"
+  - "frontend/package.json::tsc6"
+  - "frontend/pnpm-workspace.yaml::allowBuilds"
+  - "backend/module-structure/src/test/java/agentmesh/module/structure/ApplicationModulesVerifyTest.java::ApplicationModules"
+  - "frontend/biome.json::Date"
+  - "deploy/dev/init-dev.sh::MaxRAMPercentage"
+
+# §16.5 官方 GA 能力替换对照表（R2 / R6 / R7 / R8 / R9）
+spring_official:
+  - "gradle/libs.versions.toml::spring-security-oauth2-authorization-server"
+  - "gradle/libs.versions.toml::spring-boot-starter-opentelemetry"
+  - "gradle/libs.versions.toml::spring-ai-bom"
+  - "gradle/libs.versions.toml::spring-modulith-bom"
+  - "backend/module-structure/src/test/java/agentmesh/module/structure/ApplicationModulesVerifyTest.java::verify"
+  - "backend/common/src/main/java/io/agentmesh/common/runtime/AgentRuntime.java::AgentRuntime"
+  - "backend/agent-orchestrator/src/main/java/io/agentmesh/orchestrator/config/RuntimeWiring.java::@Configuration"
+
+# 三档制品 git-sha 同源硬断言（§2.3 行 336 / §13.2 行 1955）
+same_source_manifests:
+  - "deploy/linux/verify-linux.evidence.yaml"
+  - "deploy/portable/verify-docker.evidence.yaml"
+  - "deploy/portable/verify-cloud.evidence.yaml"
+
+# 扫描边界（§16.8）：源码 / 构建配置 / workflow / Dockerfile / deploy/**；不扫 docs/**
+scan_excluded_dirs:
+  - "build"
+  - "node_modules"
+  - ".gradle"
+  - ".next"
+  - "dist"
+  - ".git"
+  - "docs"
+scan_excluded_files:
+  - "agentmesh_policy.py"
+  - "version-baseline.yml"
+  - "stage7_suite.py"
+  - "stage8_acceptance_suite.py"
+  - "stage8_tutorial_suite.py"

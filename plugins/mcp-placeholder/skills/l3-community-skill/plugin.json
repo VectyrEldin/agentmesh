@@ -1,0 +1,15 @@
+{
+  "pluginId": "skill.community.wasm",
+  "type": "skill",
+  "sandboxLevel": "L1",
+  "publisher": "community",
+  "resources": {
+    "cpuMillis": 250,
+    "memoryBytes": 33554432,
+    "concurrency": 1,
+    "timeoutMillis": 2000
+  },
+  "capabilities": ["wasip1", "clock", "random"],
+  "minPlatformVersion": "1.0.0",
+  "wasmArtifact": "anchor-only-not-declared"
+}

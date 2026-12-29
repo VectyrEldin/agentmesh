@@ -1,0 +1,17 @@
+# Helm Chart 占位契约（开发文档 §3.4 行 629–638 / 开发流程 §9.4 行 849 / 疑问 4 A / D58）
+# 精确 Chart apiVersion / version / appVersion 由后续官方契约执行令补齐；
+# 本阶段只登记文档给定项与证据位，不写可解析的精确结构。
+x-agentmesh-evidence:
+  declaration: anchor-only-not-declared
+  assertion_phase: "11"
+  chart_scope: "charts/agentmesh/（orchestrator / web-console / eval 三组件，§3.4 行 633）"
+  chart_version_policy: "显式 pin（§3.4 行 642）"
+  image_tag_policy: "git-sha；禁止 latest（§1.3.2 行 149 / §3.4 行 642）"
+  app_version: anchor-only-not-declared
+  api_version: anchor-only-not-declared
+  version: anchor-only-not-declared
+  values_env_files: ["values-dev.yaml", "values-staging.yaml", "values-prod.yaml"]
+  cloud_overlays: ["values-ack.yaml", "values-tke.yaml", "values-cce.yaml", "values-eks.yaml", "values-aks.yaml"]
+  same_source: "OCI 镜像携带同一 git-sha 的同一份 orchestrator.jar（§1.3.2 行 144）"
+  release_artifact: "agentmesh-chart-1.0.0.tgz（开发流程 §9.4 行 849 强制交付物；产品版本，非依赖坐标）"
+  real_templates: anchor-only-not-declared

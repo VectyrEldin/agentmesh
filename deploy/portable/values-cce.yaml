@@ -1,0 +1,19 @@
+# Dep-D 逐家 overlay — CCE（开发文档 §3.5 行 679 / 683 / 685 / §3.4 行 644）
+x-agentmesh-evidence:
+  declaration: anchor-only-not-declared
+  assertion_phase: "11"
+  cloud: cce
+  managed_k8s: CCE
+  pg_pgvector: "GaussDB / RDS PG + pgvector"
+  shared_state: DCS
+  mq: "DMS / 云 Kafka"
+  object_storage: OBS
+  secret_source: DEW
+  ingress: "ELB Ingress；可选边缘层（§2.4 行 360 证据位，D56）"
+  known_differences: "OBS endpoint 与 S3 兼容开关需显式校验"
+  version_ceiling: "pgvector 扩展版本逐家 overlay 登记（§3.5 行 665）"
+  fallback: "pgvector 低于安全下限 → 按 overlay 切性能档或先升级扩展（§3.5 行 665 / 685）"
+  overlay_only_keys: ["StorageClass", "Ingress 注解", "endpoint", "凭据源", "托管组件版本天花板与降级路径"]
+  chart_and_image_unchanged: true
+  smoke: "verify-cloud matrix cloud=cce（离线断言向量，疑问 2 A）"
+  real_endpoints: anchor-only-not-declared

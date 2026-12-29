@@ -1,0 +1,8 @@
+[
+  {
+    "record_id": "fixture-1",
+    "question": "placeholder question",
+    "contexts": ["placeholder context"],
+    "expected_answer": "placeholder answer"
+  }
+]

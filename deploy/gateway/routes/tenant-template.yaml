@@ -1,0 +1,20 @@
+# SCG 默认网关路由模板（§2.4 / §2.4.1）：CI 渲染后由 Spring Cloud Config 下发
+# 三部署档语义等价、载体不同；SCG 随 orchestrator.jar 同源发布，Dev-Local / Dep-B 不引入 etcd
+# GA 正式列车由 spring-cloud-dependencies BOM 锁定；骨架不写任何依赖坐标（阶段 3 疑问 1 A）
+spring:
+  cloud:
+    gateway:
+      server:
+        webflux:
+          routes:
+            - id: tenant-${tenant_id}-api
+              uri: lb://orchestrator
+              predicates:
+                - Path=/api/**
+                - Header=X-Tenant-Id, ${tenant_id}
+              filters:
+                - name: RequestRateLimiter
+                  args:
+                    key-resolver: "#{@tenantKeyResolver}"
+                    redis-rate-limiter.replenishRate: ${tenant_quota}
+                    redis-rate-limiter.burstCapacity: ${tenant_burst}

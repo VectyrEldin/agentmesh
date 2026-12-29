@@ -1,0 +1,88 @@
+# AgentMesh 编排服务公共基线（三部署档语义等价、载体不同；环境变量优先级高于本文件）
+# 依据：《开发文档》§2.3 / §3.3 / §5.5 / §7.6 / §16.1 / §16.5；《开发流程》§3.3 / §5.3
+# 所有占位键只给键名、不填值；不激活任何真实调用（阶段 0 决定 #2 / #3）
+
+spring:
+  application:
+    name: agentmesh-orchestrator
+  threads:
+    virtual:
+      enabled: true                       # JDK 25 final；§16.1 / §16.5 证据位
+  reactor:
+    context-propagation: auto             # SCG -> 编排 -> MCP 全链路 TraceId（R8 / §7.6）
+  lifecycle:
+    timeout-per-shutdown-phase: 30s      # §3.3 优雅停机
+  datasource:
+    url: ${AGENTMESH_DB_URL:}
+    username: ${AGENTMESH_DB_USER:}
+    password: ${AGENTMESH_DB_PASSWORD:}
+  data:
+    redis:
+      host: ${AGENTMESH_REDIS_HOST:}
+      port: ${AGENTMESH_REDIS_PORT:6379}
+  ai:
+    tools:
+      limits:
+        max-per-tool: 40                  # §16.5 显式工具回调 + 工具限流证据位
+        max-per-turn: 150
+  # 迁移只由 ./gradlew flywayMigrate 显式执行（§3.2 步骤 6 / §5.3），启动期不自动连库。
+  autoconfigure:
+    exclude:
+      - org.springframework.boot.autoconfigure.jdbc.DataSourceAutoConfiguration
+      - org.springframework.boot.jdbc.autoconfigure.DataSourceAutoConfiguration
+  flyway:
+    enabled: false
+
+server:
+  shutdown: graceful                     # §3.3
+  port: 8080
+
+management:
+  endpoint:
+    health:
+      probes:
+        enabled: true                    # §3.3 / §7.6
+  otlp:
+    tracing:
+      endpoint: ${OTEL_EXPORTER_OTLP_TRACES_ENDPOINT:}
+      transport: http
+    metrics:
+      export:
+        url: ${OTEL_EXPORTER_OTLP_METRICS_ENDPOINT:}
+        step: 30s
+  observations:
+    enable:
+      spring.ai: true                   # 官方 starter 自动产出 GENERATION / TOOL / RETRIEVER（§7.2 / §7.6）
+
+# 向量后端开关（§5.5）：默认 pgvector；qdrant / milvus 仅配置切换，业务零改动
+vector:
+  store:
+    backend: ${AGENTMESH_VECTOR_BACKEND:pgvector}
+  hnsw:
+    iterative-scan: relaxed_order        # pgvector >= 0.8.0 正式特性；§5.5 / §16.5 证据位
+    max-scan-tuples: 20000
+
+---
+# Ollama 本地模型占位 profile：Spring AI Ollama provider（当前 GA）
+# 模型资源由本 profile 声明（§2.1 实现路由）；空值即零调用、零费用
+spring:
+  config:
+    activate:
+      on-profile: ollama
+  ai:
+    ollama:
+      base-url: ${AGENTMESH_OLLAMA_BASE_URL:}
+      chat:
+        model: ${AGENTMESH_OLLAMA_MODEL:}
+
+---
+# 真实 LLM 占位 profile：OpenAI 兼容端点占位（阶段 0 授权「自行假设占位实现项」）
+# 可替换为任意当前 GA provider，配置语义等价、载体不同（§2.3）；只给键名、不填值
+spring:
+  config:
+    activate:
+      on-profile: llm
+  ai:
+    openai:
+      base-url: ${AGENTMESH_LLM_BASE_URL:}
+      api-key: ${AGENTMESH_LLM_API_KEY:}

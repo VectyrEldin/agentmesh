@@ -1,0 +1,21 @@
+# Ignore Gradle project-specific cache directory
+.gradle
+
+# Ignore Gradle build output directory
+build
+
+# Ignore Kotlin plugin data
+.kotlin
+
+# Generated workspace artifacts (frontend / eval / IDE)
+**/node_modules/
+**/.next/
+**/dist/
+**/coverage/
+**/.venv/
+**/.pytest_cache/
+.coverage
+.coverage.*
+.idea/
+.workbuddy/
+*.log

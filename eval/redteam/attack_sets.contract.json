@@ -1,0 +1,10 @@
+{
+  "declaration": "anchor-only-not-declared",
+  "assertion_phase": "11",
+  "git_managed_sets": ["owasp_llm_top10.json", "semantic_variants.json"],
+  "baseline": "OWASP Top 10 LLM (injection / privilege escalation / data leak) + platform semantic variants",
+  "change_policy": "PR review + redteam regression",
+  "content_source": "fixed in-memory vectors in redteam_cases.py; real sets pending official contract order",
+  "report": "redteam_report.html (evidence only)",
+  "target": "anchor-only-not-declared"
+}

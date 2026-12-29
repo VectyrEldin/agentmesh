@@ -1,0 +1,17 @@
+{
+  "name": "@agentmesh/flow-canvas",
+  "private": true,
+  "version": "0.0.0",
+  "type": "module",
+  "scripts": {
+    "dev": "vite build --watch",
+    "type-check": "tsc --noEmit && tsc6 --noEmit",
+    "test": "vitest run --config ../vitest.config.ts --root .",
+    "build": "vite build"
+  },
+  "dependencies": {
+    "@xyflow/react": "13.1.0",
+    "zustand": "5.1.1",
+    "@tanstack/react-query": "5.109.0"
+  }
+}

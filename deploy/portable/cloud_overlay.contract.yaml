@@ -1,0 +1,32 @@
+# 五家 overlay 契约清单 — 项目自定 CloudOverlayContract 声明式规格（疑问 2 A / D59）
+# 精确 values key 结构由后续官方契约执行令补齐；本清单只登记文档给定映射与规则。
+version: 1
+declaration: anchor-only-not-declared
+assertion_phase: "11"
+
+matrix:
+  ack: { k8s: ACK, state: "Tair / 云 Redis", secret: "KMS / 凭据管理" }
+  tke: { k8s: TKE, state: "腾讯云 Redis", secret: "凭据管理" }
+  cce: { k8s: CCE, state: DCS, secret: DEW }
+  eks: { k8s: EKS, state: "ElastiCache Valkey 9.1", secret: "Secrets Manager / KMS" }
+  aks: { k8s: AKS, state: "Azure Managed Redis（独立版本线，无托管 Valkey）", secret: "Key Vault" }
+
+rules:
+  - id: five-clouds-complete
+    assertion: "matrix 恰为 ack / tke / cce / eks / aks 五家，不产出第六个 overlay（D44）"
+  - id: valkey-line-only-eks
+    assertion: "Valkey 9.1 只出现在 eks；Redis OSS 7.1 冻结不用于新集群（§3.5 行 680 / 685）"
+  - id: azure-independent-line
+    assertion: "aks 为独立版本线、无托管 Valkey（§3.5 行 681 / 685）"
+  - id: domestic-three-own-redis
+    assertion: "ack / tke / cce 三家各自云 Redis，不做单一推荐（§3.5 行 685）"
+  - id: forbidden-train
+    assertion: "未 GA 发布列车禁用（§16.7 行 2248 文档给定登记；禁词以代称引述）"
+  - id: pgvector-fallback
+    assertion: "pgvector 低于安全下限 → overlay 切性能档或先升级扩展；不自设阈值（§3.5 行 665 / 685 / D42）"
+  - id: overlay-only-keys
+    assertion: "差异只允许落在 StorageClass / Ingress 注解 / endpoint / 凭据源 / 版本天花板与降级路径（§3.5 行 683 / D63）"
+  - id: chart-and-image-unchanged
+    assertion: "charts/agentmesh/ 与业务镜像保持不变（§3.5 行 683）"
+  - id: no-real-credentials
+    assertion: "零真实 endpoint / 零云账号凭据 / 零费用（疑问 2 A）"

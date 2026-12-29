@@ -1,0 +1,38 @@
+# 供应链与签名占位契约（疑问 1 A / 开发文档 §3.3.1 行 614 / §13.2 行 1907–1921）
+# 零真实签名、零 keyless OIDC、零 Registry push、零凭据、零费用
+version: 1
+scope: stage-7-dep-c-supply-chain-evidence
+declaration: anchor-only-not-declared
+assertion_phase: "11"
+
+signing_evidence:
+  algorithm_family: "Ed25519 / cosign"
+  two_signature_sets:
+    - "Dev-Local 的 Ed25519 jar 签名（阶段 5 疑问 1 A 占位向量闭环）"
+    - "cosign keyless 签 digest 而非 tag（仅登记，未启用）"
+  sign_target: digest-not-tag
+  oidc_issuer_symbol: "https://token.actions.githubusercontent.com"  # §13.2 行 1921 文档给定符号，仅证据位（D45）
+  oidc_identity: anchor-only-not-declared
+  registry_symbols:                                                   # D43 两口径并列登记
+    - "ghcr.io/agentmesh/orchestrator"
+    - "agentmesh/orchestrator"
+  cosign_key_material: anchor-only-not-declared
+  cloud_credentials: anchor-only-not-declared
+  real_sign_or_push: not-performed
+  stop_point: "阶段 0 #16 Dep-C 签名与同源核验前停问 + 宪法第一节第 2/5 类"
+
+command_evidence:
+  sbom: "syft <image>@<digest> -o cyclonedx-json > sbom.cdx.json"
+  scan: "trivy image --exit-code 1 --severity HIGH,CRITICAL <image>@<digest>"
+  sign: "cosign sign --yes <image>@<digest>"
+  attest: "cosign attest --yes --predicate sbom.cdx.json --type cyclonedx <image>@<digest>"
+  verify: "cosign verify --certificate-oidc-issuer <issuer> <image>@<digest>"
+  oci_referrers: "cosign attest 挂 OCI referrers；可选 Kyverno admission 拒绝未签名 Pod"
+  digest_manifest: "发布期把解析到的镜像 digest 写进制品清单；晋级只重新打标签、不重新构建（§16.6 行 2227）"
+
+same_source_assertion:
+  tool: tools/assert_same_git_sha.sh
+  compares: ["ABI", "配置 key 集合"]
+  three_manifest_git_sha: "一致 → 通过；任一不一致 → 硬失败（§1.3.2 行 149 / §2.3 行 336）"
+  vector: "项目自定占位测试向量；精确集合由官方契约执行令补齐（D47）"
+  implementation: "第 2 部分产出占位实现与用例"

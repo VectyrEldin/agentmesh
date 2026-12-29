@@ -1,0 +1,81 @@
+# 阶段 6 证据位登记（承阶段 3 文件 43 / 阶段 4 文件 30 / 阶段 5 文件 25 口径）
+# 只登记「已启用落点 / CI 断言 / 验收用例」三元组落点，不提前声明启用；
+# Phase 11 做 §16.5 全项断言。stage 为执行令阶段编号，非 §14 里程碑 Phase（D20）。
+version: 1
+scope: stage-6-python-eval-and-gate-skeleton
+declaration: anchor-only-not-declared
+assertion_phase: 11
+
+rules:
+  baseline:
+    - anchor: eval/pyproject.toml + eval/uv.lock（本机生成后入库）+ eval/requirements.lock.txt（本机生成后入库）
+      ci_assertion: requires-python >=3.15；dependencies 空块；标准 import 策略；显式 encoding；
+        组件为官方 GA / LTS 正式列车；主版本 ≥ §16 兼容下限；零补丁号；
+        Langfuse SDK 兼容下限与 advisory 安全下限分列；CI 预检 cp315 wheel
+      acceptance: test_zero_coordinate_and_evidence_only / test_lock_files_pending_generation /
+        cd eval && uv sync（以官方契约执行令补齐坐标 + 本机生成双锁为前提）
+    - anchor: eval/ 独立目录 + 原则 1
+      ci_assertion: Python 不进后端主服务，仅评估子系统独立部署；零后端代码引用 eval/**
+      acceptance: 阶段 6 共 22 份文件逐文件核对
+
+  no-preview:
+    - anchor: eval/** + policy/phase6-anchors.yaml
+      ci_assertion: 零预览 / 零实验开关 / 零实验编译器 / 零未 GA 发布列车；
+        标准 import 静态断言；实验 import 开关与 opt-in JIT 均为 not-enabled
+      acceptance: test_standard_import_assertion / 阶段 6 共 22 份文件逐文件核对；不扫 docs/**
+
+  no-deprecated:
+    - anchor: eval/**/*.py
+      ci_assertion: 会话层废弃项 / 按名解析工具 / 旧序列化包 / 已移除项零命中；
+        ruff + pyright + pip-audit 静态扫描与 CI 双执行零命中
+      acceptance: 预提交钩子 + CI 双执行（开发流程 §4.3 / §6.3）
+
+  feature-adoption:
+    - feature: Python 3.15 评估子系统（PEP 686 / PEP 814 / PEP 799 口径）
+      enabled_at: eval/pyproject.toml + eval/ragas_eval/encoding_contract.py
+      ci_assertion: 显式 encoding / subprocess 显式 encoding / 统一标准 import /
+        cp315 wheel 预检 / 零实验开关
+      acceptance: test_io_explicit_encoding / test_standard_import_assertion
+    - feature: LLM Eval 流水线 + 提示词 GitOps
+      enabled_at: eval/ragas_eval/contracts.py + pipeline.py + evaluate.py + gate.py + gitops.py
+      ci_assertion: 变更触发 → 批量推理 → 指标 → 门禁四段静态检查；
+        合格发布 / 不合格人工审核分流；PR → CI eval → 合并发布流程
+      acceptance: test_change_triggered_pipeline / test_gate_publish_path /
+        test_gate_manual_review_below_threshold
+    - feature: faithfulness / answer_relevancy / context_precision 与门禁阈值
+      enabled_at: eval/ragas_eval/gate.py + eval/tests/test_gate_thresholds.py
+      ci_assertion: faithfulness >=0.85 逐字断言；两指标仅基线对比证据位、零自行设定数值；
+        拦截率 >=95% / 误杀率 <=2% / L1 P99 <5ms / L2 P99 <50ms / Py 覆盖率 >=80% 常量断言
+      acceptance: test_faithfulness_threshold / test_documented_thresholds /
+        test_gate_baseline_comparison_evidence
+    - feature: Langfuse v4 消费侧 + observations-first + 单一栈归因
+      enabled_at: eval/observability/observation_sample.py + cost_attribution.py
+      ci_assertion: SDK 兼容下限；v4 OTLP/HTTP 摄取路径；Helm chart 大版本线；迁移顺序；
+        tenant 分层抽样；span 映射（默认 pgvector）；trace_id / tenant_id 关联；
+        Session 三拆分费用归因证据位；重试 trace 独立 span；Sev-1 劣化告警；零旁路埋点
+      acceptance: test_v4_model_and_sdk_floors / test_span_mapping_default_pgvector /
+        test_stratified_sampling / test_required_tags / test_session_cost_attribution /
+        test_degradation_alert_and_closure
+    - feature: 红队注入测试 + 拦截率门禁
+      enabled_at: eval/redteam/redteam_cases.py + interception_rate.py + attack_sets.contract.json
+      ci_assertion: OWASP 三类 + 语义变体；L1 确定性规则纯函数回放；拦截率 >=95%；
+        误杀率 <=2%；门禁失败处理表三分支；失败用例回流；L2 延迟仅证据位
+      acceptance: test_attack_set_composition / test_interception_rate_floor /
+        test_false_positive_ceiling / test_gate_pass_and_archive /
+        test_gate_block_interception / test_gate_block_false_positive /
+        test_latency_budgets_are_evidence_only
+    - feature: pytest / pyright / ruff / pytest-cov / uv 双锁
+      enabled_at: eval/pyproject.toml + eval/tests/suite.py
+      ci_assertion: 工具名证据位；显式聚合零反射发现；Py 行覆盖率 >=80%；
+        三条验收入口并列（D24）；uv.lock + requirements.lock.txt + 发布期 digest
+      acceptance: cd eval && uv sync && pytest -q / pytest eval/tests -q --cov=eval --cov-report=xml /
+        pytest eval/tests -q；由用户本机执行
+
+  spring-official:
+    - anchor: 承阶段 3 文件 43 / 阶段 4 文件 30 / 阶段 5 文件 25（单一栈 / 内置授权服务器模块 /
+        OTel starter / SessionPort 仅 PG 适配 / Modulith 边界）
+      ci_assertion: 后端五规则集断言不变；单一栈埋点出口；零旁路埋点；
+        Spring AI Observation + Spring Boot 4 OTel starter 为唯一归因链；
+        零第三方编排栈残留
+      acceptance: 阶段 3 单一栈回归 + 阶段 6 test_span_mapping_default_pgvector +
+        test_degradation_alert_and_closure

@@ -1,0 +1,69 @@
+# 阶段 8 证据位登记（承阶段 3 文件 43 / 阶段 4 文件 30 / 阶段 5 文件 25 /
+# 阶段 6 文件 22 / 阶段 7 文件 30 口径）
+# 只登记「已启用落点 / CI 断言 / 验收用例」三元组落点，不提前声明启用；
+# Phase 11 做 §16.5 全项断言。stage 为执行令阶段编号，非 §14 里程碑 Phase（D65）。
+version: 1
+scope: stage-8-tutorial-and-customer-service-skeleton
+declaration: anchor-only-not-declared
+assertion_phase: "11"
+
+rules:
+  baseline:
+    - anchor: docs/使用教程.md §1 + tools/stage8_tutorial_suite.py + tools/stage8_commands.contract.yaml
+      ci_assertion: "init-dev.sh 只校验主版本 ≥ 兼容下限、不比对补丁号；DEPLOY_PROFILE 三档齐全且
+                     顺序固定；默认 4 容器无独立向量库进程；probe.sh 断言 6379 由本机 Redis 容器提供；
+                     assert_pgvector.sh ≥ 0.8.7；flywayMigrate 含扩展创建与更新；非 latest；
+                     Dev-Local 非部署、非生产、不产晋级制品"
+      acceptance: "python3 tools/stage8_tutorial_suite.py --step version-floor / deploy-profile /
+                  four-containers / pgvector-floor / probe / + bash deploy/dev/init-dev.sh 由用户本机执行"
+    - anchor: docs/使用教程.验证清单.md D + tools/stage8_acceptance_suite.py
+      ci_assertion: "§17.5 七维度逐字照抄为常量组，只登记计数、不自行设定数值；
+                     P99 < 200ms 口径限定「不含 LLM 推理时间」逐字保留"
+      acceptance: python3 tools/stage8_acceptance_suite.py --case acceptance-dimension-count /
+        --case verbatim-thresholds-and-baseline-only
+
+  no-preview:
+    - anchor: 阶段 8 共 11 份编号规格 + policy/phase8-anchors.yaml
+      ci_assertion: "零预览 / 零实验 / 零实验编译器 / 零未 GA 发布列车；三零四处一致对象；
+                     预览项 / 实验开关 / 未 GA 发布列车 / 会话层废弃项 / 按名解析工具 /
+                     第三方编排栈残留 / 已移除项以代称引述；不扫 docs/**"
+      acceptance: "11 份文件逐份核对 / ./gradlew agentmeshPolicy --no-daemon /
+                   预提交钩子 + CI 双执行（开发流程 §4.3 / §6.3）"
+
+  no-deprecated:
+    - anchor: 源码 / *.gradle.kts / .github/workflows/*.yml / Dockerfile / deploy/**
+      ci_assertion: "会话层废弃项 / 按名解析工具 / 旧序列化包 / 旧请求入口 / 已移除项零命中；
+                     jdeprscan --release 25 / spring-boot-properties-migrator / 官方 codemod + grep 禁用清单；
+                     scoop 平台笔误与内网示例地址不落地（D70 / D11）；win-native 目录树旧稿残留不产出（D40 / S8）"
+      acceptance: bash tools/assert_no_deprecated.sh / python3 tools/stage8_acceptance_suite.py
+        --case no-new-gate-and-no-real-calls
+
+  feature-adoption:
+    - feature: 使用教程五段与两条编排逻辑验证清单
+      enabled_at: docs/使用教程.md + docs/使用教程.验证清单.md + docs/使用教程.智能客服回放.md
+      ci_assertion: "五段「步骤 / 执行命令 / 预期结果」齐备；知识问答 6 步 / 智能客服 4 步并列；
+                     并列命令口径不删任一、不裁决（D67 / D68 / D79）"
+      acceptance: python3 tools/stage8_tutorial_suite.py / --list / --step <id>
+    - feature: ABAC 隔离 / 审计留痕 / AgentBudget 声明证据位
+      enabled_at: tools/stage8_acceptance.contract.yaml + tools/stage8_acceptance_suite.py
+      ci_assertion: "三项只断言「声明 + 静态断言入口」存在性；精确租户夹具 / 表字段 / 声明位置
+                     由后续官方契约执行令收口；越权访问为 0 与退款流程全程留痕为 §17.5 证据位"
+      acceptance: python3 tools/stage8_acceptance_suite.py --case three-declarations
+    - feature: 门禁边界与锚点合并
+      enabled_at: policy/tutorial.boundary.evidence.yaml + policy/phase8-anchors.yaml + policy/anchors.json
+      ci_assertion: "agentmeshPolicy 单一入口、旧名仅规则 ID 别名、不新增 task / job；
+                     phase3–phase8 六份 anchors 在 Phase 11 合并；精确条目按 D60 收口"
+      acceptance: python3 tools/stage8_acceptance_suite.py --case five-rule-sets-alias-only /
+        --case anchor-merge-sources
+    - declaration: anchor-only-not-declared
+      ci_assertion: "阶段 8 全部落点只登记、不提前声明启用；Phase 11 做 §16.5 全项断言（D92）"
+      acceptance: Phase 11 与 phase3 / phase4 / phase5 / phase6 / phase7 anchors 合并进 policy/anchors.json
+
+  spring-official:
+    - anchor: 承阶段 3 文件 43 / 阶段 4 文件 30 / 阶段 5 文件 25 / 阶段 6 文件 22 / 阶段 7 文件 30
+        （单一栈 / 内置授权服务器模块 / OTel starter / SessionPort 仅 PG 适配 / Modulith 边界）
+      ci_assertion: "后端五规则集断言不变；单一栈埋点出口；零旁路埋点；
+                     Spring AI Observation + Spring Boot 4 OTel starter 为唯一归因链；
+                     零第三方编排栈残留；教程只登记文档给定符号、不启用真实 SDK 调用（疑问 2 A / D71）"
+      acceptance: 阶段 3 单一栈回归 + python3 tools/stage8_acceptance_suite.py
+        --case no-new-gate-and-no-real-calls

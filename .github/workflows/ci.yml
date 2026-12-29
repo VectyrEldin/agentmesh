@@ -1,0 +1,141 @@
+# AgentMesh CI 矩阵（开发文档 §13.2 / §16.8）
+# 门禁收敛：verify-policy 是唯一规则入口；其余 job 调用同一个 agentmeshPolicy 规则集。
+# verify-arch / verify-policy / version-drift 全程阻断；verify-linux / verify-docker /
+# verify-cloud 按 §14 里程碑 Phase 分阶段转阻断，GA 前三部署档 + 五家云 smoke 必须全绿。
+name: ci
+
+on:
+  push:
+    branches: [main]
+    tags: ['v*']
+  pull_request:
+  schedule:
+    - cron: '0 3 * * 1'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  AGENTMESH_GIT_SHA: ${{ github.sha }}
+
+jobs:
+  # 前置：Dev-Local 本机运行，全程阻断 job 之一（self-hosted archlinux runner）
+  verify-arch:
+    runs-on: archlinux
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with: { java-version: '25', distribution: 'temurin' }
+      - uses: actions/setup-node@v4
+        with: { node-version: '26' }
+      - run: corepack enable && corepack prepare pnpm@12 --activate
+      - run: pnpm install --frozen-lockfile
+        working-directory: frontend
+      - run: ./gradlew build integrationTest --no-daemon
+      - run: pnpm -r type-check
+        working-directory: frontend
+      - run: pnpm -r test --coverage
+        working-directory: frontend
+      - run: pnpm -r build
+        working-directory: frontend
+      - run: bash deploy/dev/init-dev.sh
+      - run: ./gradlew agentmeshPolicy --no-daemon
+
+  # ① Dep-B：原生 systemd，零 Docker（§14 Phase 4 起阻断）
+  verify-linux:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with: { java-version: '25', distribution: 'temurin' }
+      - run: ./gradlew build --no-daemon
+      - run: ./gradlew agentmeshPolicy --no-daemon
+      - run: bash deploy/linux/install.sh --dry-run
+      - run: ./gradlew integrationTest --no-daemon
+      - run: bash tools/assert_same_git_sha.sh
+
+  # ② Dep-C：OCI 双架构 + 供应链（§14 Phase 6 起阻断）
+  # 真实 push / 签名 / 镜像扫描由仓库变量 AGENTMESH_DEPLOY_ENABLED 控制（按量资源、零本地云集群）
+  verify-docker:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: docker/setup-qemu-action@v3
+      - uses: docker/setup-buildx-action@v3
+      - run: ./gradlew agentmeshPolicy --no-daemon
+      - run: bash tools/assert_same_git_sha.sh
+      - run: docker compose -f deploy/portable/compose.linux.yml config --quiet
+      - name: OCI image + supply chain (gated)
+        if: ${{ vars.AGENTMESH_DEPLOY_ENABLED == 'true' }}
+        run: |
+          docker buildx build --platform linux/amd64,linux/arm64 --push \
+            -t ghcr.io/agentmesh/orchestrator:${{ github.sha }} -f deploy/portable/Dockerfile .
+          docker buildx imagetools inspect ghcr.io/agentmesh/orchestrator:${{ github.sha }}
+          syft ghcr.io/agentmesh/orchestrator:${{ github.sha }} -o cyclonedx-json > sbom.cdx.json
+          trivy image --exit-code 1 --severity HIGH,CRITICAL ghcr.io/agentmesh/orchestrator:${{ github.sha }}
+          cosign sign --yes ghcr.io/agentmesh/orchestrator:${{ github.sha }}
+          cosign attest --yes --predicate sbom.cdx.json --type cyclonedx \
+            ghcr.io/agentmesh/orchestrator:${{ github.sha }}
+      - run: corepack enable && corepack prepare pnpm@12 --activate
+      - run: pnpm install --frozen-lockfile && pnpm -r type-check && pnpm -r build
+        working-directory: frontend
+
+  # ③ Dep-D：五家云逐家离线 smoke（§14 Phase 9 / GA 门禁阻断）
+  verify-cloud:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix: { cloud: [ack, tke, cce, eks, aks] }
+    steps:
+      - uses: actions/checkout@v4
+      - run: ./gradlew agentmeshPolicy --no-daemon
+      - run: bash tools/assert_cloud_overlay.sh ${{ matrix.cloud }}
+      - run: bash tools/assert_same_git_sha.sh
+
+  # 统一门禁 job（§16.8；替代原三个独立 verify-* job）：全程阻断
+  verify-policy:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with: { java-version: '25', distribution: 'temurin' }
+      - run: ./gradlew agentmeshPolicy --no-daemon
+      - run: bash tools/assert_same_git_sha.sh
+      - run: bash tools/assert_no_deprecated.sh
+      - run: bash tools/assert_features.sh
+      - run: python3 tools/stage7_suite.py
+      - run: python3 tools/stage8_acceptance_suite.py
+      - run: python3 tools/stage8_tutorial_suite.py
+
+  # 每周 + 每次 PR：官方渠道 GA / LTS 漂移检测（§16.6 / §16.7）
+  version-drift:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: bash tools/version_drift.sh --feed official --fail-on-minor-behind --check-ga-fallback
+
+  eval-tests:
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [archlinux, ubuntu-latest]
+        python: [3.15]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v5
+      - run: uv python install ${{ matrix.python }}
+      - run: uv pip install -r eval/requirements.lock.txt
+      - run: pytest eval/tests -q --cov=eval --cov-report=xml
+
+  # 文档链接校验 job（policy/anchors.json 统一维护锚点清单）
+  docs-link-check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: python3 tools/stage8_tutorial_suite.py --list

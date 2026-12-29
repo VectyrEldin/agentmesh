@@ -1,0 +1,76 @@
+# 阶段 7 证据位登记（承阶段 3 文件 43 / 阶段 4 文件 30 / 阶段 5 文件 25 / 阶段 6 文件 22 口径）
+# 只登记「已启用落点 / CI 断言 / 验收用例」三元组落点，不提前声明启用；
+# Phase 11 做 §16.5 全项断言。stage 为执行令阶段编号，非 §14 里程碑 Phase（D39）。
+version: 1
+scope: stage-7-three-deployment-tiers-skeleton
+declaration: anchor-only-not-declared
+assertion_phase: "11"
+
+rules:
+  baseline:
+    - anchor: deploy/profile.env + deploy/linux/agentmesh.service + deploy/portable/Dockerfile +
+        deploy/portable/compose.linux.yml + supply-chain.contract.yaml
+      ci_assertion: "DEPLOY_PROFILE 三档齐全且顺序固定；三档 manifest git-sha 一致（不一致即失败）；
+                     组件为官方 GA / LTS 正式列车；主版本 ≥ §16 兼容下限；镜像 tag 非 latest；
+                     大版本 tag + 发布期 digest；distroless:nonroot（uid 65532）；JAVA_TOOL_OPTIONS 用
+                     MaxRAMPercentage 而非写死 -Xmx；cosign 签 digest 而非 tag（仅证据位）"
+      acceptance: test_three_manifest_git_sha_consensus / test_deploy_profile_order /
+        bash tools/assert_same_git_sha.sh / ./gradlew agentmeshPolicy --no-daemon
+    - anchor: deploy/portable/values-{ack,tke,cce,eks,aks}.yaml + cloud_overlay.contract.yaml
+      ci_assertion: "五家矩阵齐备；Valkey 9.1 仅 eks；Azure Managed Redis 独立版本线无托管 Valkey；
+                     国内三家各自云 Redis；pgvector 低于下限走 overlay 降级路径；
+                     未 GA 发布列车禁用（§16.7 行 2248 文档给定登记）；差异只落 values（D63）"
+      acceptance: test_cloud_overlay_matrix / test_overlay_version_ceiling_and_fallback /
+        bash tools/assert_cloud_overlay.sh ${cloud}
+
+  no-preview:
+    - anchor: 阶段 7 共 31 份编号规格 + policy/phase7-anchors.yaml
+      ci_assertion: "零预览 / 零实验 / 零实验编译器 / 零未 GA 发布列车；三零四处一致对象
+                     （§13.1 / §13.2 / §3.2 / §3.3）；--enable-native-access=java.base 为 Java 25 final
+                     文档给定项，非预览 flag（D46）；不扫 docs/**"
+      acceptance: 31 份文件逐份核对 / ./gradlew agentmeshPolicy --no-daemon / 预提交钩子 + CI 双执行
+
+  no-deprecated:
+    - anchor: 源码 / *.gradle.kts / .github/workflows/*.yml / Dockerfile / deploy/**
+      ci_assertion: "会话层废弃项 / 按名解析工具 / 旧序列化包 / 已移除项零命中；
+                     jdeprscan --release 25 / spring-boot-properties-migrator / 官方 codemod + grep 禁用清单；
+                     win-native 目录树旧稿残留不产出（D40 / S8）"
+      acceptance: bash tools/assert_no_deprecated.sh / 预提交钩子 + CI 双执行（开发流程 §4.3 / §6.3）
+
+  feature-adoption:
+    - feature: Dep-B 原生 systemd + 优雅停机 + 零 Docker
+      enabled_at: deploy/linux/agentmesh.service + install.sh + application-prod-linux.yml
+      ci_assertion: "Type=exec / 环境注入 JAVA_HOME / 无 qdrant.service / 无写死 -Xmx /
+                     shutdown: graceful + 30s + probes / verify-linux Phase 4 起阻断（仅登记）"
+      acceptance: bash deploy/linux/install.sh --dry-run / test_dep_b_zero_docker
+    - feature: Dep-C 多阶段 OCI + buildx 多架构 + compose 全栈 + 供应链命令证据位
+      enabled_at: deploy/portable/Dockerfile + .dockerignore + compose.linux.yml +
+        compose.apisix.yml + supply-chain.contract.yaml
+      ci_assertion: "exec ENTRYPOINT / 大版本 tag / UTC / buildx 双架构 --push / up -d --wait /
+                     非 latest / 可选边缘 profile 仅 Dep-C/D / verify-docker Phase 6 起阻断（仅登记）"
+      acceptance: test_dep_c_exec_entrypoint_and_non_latest / docker compose up -d --wait（由 CI 执行）
+    - feature: Dep-D Helm + 五家 overlay + ArgoCD + KEDA + External Secrets
+      enabled_at: deploy/portable/charts/agentmesh/ + values-*.yaml + kustomize/ + argocd/ +
+        keda/ + external-secrets/ + verify-cloud.evidence.yaml
+      ci_assertion: "五家逐家离线 smoke / 版本天花板核对 / KEDA 与手写 HPA 互斥 /
+                     External Secrets 密钥不入 Git 与镜像 / Pod 安全五项 / 同源 ABI + 配置 key 集合 /
+                     verify-cloud Phase 9 / GA 门禁阻断（仅登记）"
+      acceptance: test_cloud_overlay_matrix / test_keda_hpa_mutual_exclusion /
+        bash tools/assert_cloud_overlay.sh ${cloud} / bash tools/assert_same_git_sha.sh
+    - feature: 同源产物门 / hygiene 自动化门 / 五家云逐家门
+      enabled_at: policy/hygiene.evidence.yaml + tools/assert_same_git_sha.sh + tools/stage7_suite.py
+      ci_assertion: "SBOM + cosign 证据位 / ABI + 配置 key 集合固定向量 / 四类 hygiene /
+                     green_declared: false（D39 / D61）"
+      acceptance: test_same_source_abi_config_key_vectors / test_hygiene_four_classes /
+        bash tools/assert_same_git_sha.sh
+    - declaration: anchor-only-not-declared
+      ci_assertion: "阶段 7 全部落点只登记、不提前声明启用；Phase 11 做 §16.5 全项断言"
+      acceptance: Phase 11 与 phase3 / phase4 / phase5 / phase6 anchors 合并进 policy/anchors.json
+
+  spring-official:
+    - anchor: 承阶段 3 文件 43 / 阶段 4 文件 30 / 阶段 5 文件 25 / 阶段 6 文件 22
+        （单一栈 / 内置授权服务器模块 / OTel starter / SessionPort 仅 PG 适配 / Modulith 边界）
+      ci_assertion: "后端五规则集断言不变；单一栈埋点出口；零旁路埋点；
+                     Spring AI Observation + Spring Boot 4 OTel starter 为唯一归因链；
+                     零第三方编排栈残留；载体差异经四层抽象 + Profile 收敛（C6 / §3.6 行 709）"
+      acceptance: 阶段 3 单一栈回归 + test_cloud_overlay_matrix（载体等价不落到业务代码）

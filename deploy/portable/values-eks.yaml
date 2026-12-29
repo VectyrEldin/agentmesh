@@ -1,0 +1,19 @@
+# Dep-D 逐家 overlay — EKS（开发文档 §3.5 行 680 / 683 / 685 / §16.7 行 2248）
+x-agentmesh-evidence:
+  declaration: anchor-only-not-declared
+  assertion_phase: "11"
+  cloud: eks
+  managed_k8s: EKS
+  pg_pgvector: "Aurora / RDS PG（pgvector 0.8.2 档，低于 0.8.7 安全下限 → overlay 切性能档或等厂商升级）"
+  shared_state: "ElastiCache Valkey 9.1；Redis OSS 引擎冻结在 7.1，不用于新集群"
+  mq: MSK
+  object_storage: S3
+  secret_source: "Secrets Manager / KMS"
+  ingress: "ALB Ingress Controller；可选云网关（§3.5 行 680）"
+  known_differences: "Redis OSS 与 Valkey 版本轨不互通；IAM / IRSA 绑定"
+  version_ceiling: "pgvector 0.8.2 档 / Valkey 9.1 / Redis OSS 7.1 冻结（§3.5 行 685）"
+  fallback: "pgvector 低于安全下限 → 按 overlay 切性能档或等厂商升级（§3.5 行 685 / D42）"
+  overlay_only_keys: ["StorageClass", "Ingress 注解", "endpoint", "凭据源", "托管组件版本天花板与降级路径"]
+  chart_and_image_unchanged: true
+  smoke: "verify-cloud matrix cloud=eks（离线断言向量，疑问 2 A）"
+  real_endpoints: anchor-only-not-declared

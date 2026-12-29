@@ -1,0 +1,42 @@
+# 教程命令口径并列证据位（疑问 4 A / D1 / D24 / D11 同类口径）
+# 只并列登记、不删任一、不裁决；重复编号 / 笔误 / 内网地址不落地。
+version: 1
+declaration: anchor-only-not-declared
+assertion_phase: "11"
+
+startup_parallel:
+  c2_primary:
+    - "./gradlew bootRun"
+    - "pnpm dev"
+  debug_form:
+    - "./gradlew bootRun --args='--spring.profiles.active=dev'"   # §8.4 行 747 / 附录 C 行 1047
+  workspace_form:
+    - "pnpm -r dev"                                                  # 附录 C 行 1054
+  carrier: "Dev-Local 直跑业务进程，非部署、非生产（开发文档 §1.3 行 88）"
+
+memory_stagger_parallel:
+  - "docker compose -f deploy/dev/compose.dev.yml stop kafka minio"  # 附录 C 行 1078
+  - "docker compose stop kafka minio qdrant"                          # §3.1 行 150
+  note: "默认 4 容器无 Qdrant；qdrant 字样仅 vector-qdrant 可选 profile 证据位（D68 / S6 / D41）"
+
+migration_parallel:
+  - "会话表经 Spring AI Session API / 自建 SessionPort 纳入迁移（R2）"       # §3.2 行 175
+  - "CREATE EXTENSION IF NOT EXISTS vector + ALTER EXTENSION vector UPDATE；assert_pgvector.sh ≥ 0.8.7"
+  note: "§3.2 行 175 / 176 两处编号并列登记，教程合为一步叙述（D66）"
+
+cli_install_parallel:
+  - "./gradlew :cli:installDist（方式一，开发版）"                        # §8.2 行 666
+  - "mvn dependency:copy -Dartifact=io.agentmesh:agentmesh-cli:1.0.0:jar（方式三，发布版）"
+  verify: "agentmesh --version"
+  note: "§8.2 行 669–670 平台笔误不落地；CLI MAJOR.MINOR 与平台版本对齐（§8.2 行 681）"
+
+three_eval_entries:                                                        # D24，不删任一
+  - "cd eval && uv sync && pytest -q"
+  - "pytest eval/tests -q --cov=eval --cov-report=xml"
+  - "pytest eval/tests -q"
+
+not_landed:
+  - "内网示例地址（D11 / D27 / D70 同类）"
+  - "开发者私钥路径（阶段 0 #16 凭据停问点）"
+  - "精确补丁号逐项校验（§3.2 第 10 项不做）"
+  - "systemd 单元服务注册（Dev-Local 不做）"

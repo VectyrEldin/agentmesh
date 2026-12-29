@@ -1,0 +1,8 @@
+# 双包 monorepo；workspace 根 = frontend/（阶段 1 目录树 / D5）
+packages:
+  - web-console
+  - flow-canvas
+
+# 显式声明：具体条目由后续官方契约执行令按 lock 解析补齐（阶段 4 疑问 1 A）
+# 空映射表示不静默放行任何依赖构建脚本，避免 ERR_PNPM_IGNORED_BUILDS
+allowBuilds: {}

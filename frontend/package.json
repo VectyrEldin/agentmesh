@@ -1,0 +1,36 @@
+{
+  "name": "agentmesh-frontend",
+  "version": "1.0.0",
+  "private": true,
+  "engines": { "node": ">=26 <27" },
+  "packageManager": "pnpm@12",
+  "type": "module",
+  "scripts": {
+    "dev": "pnpm -r dev",
+    "type-check": "tsc --noEmit && tsc6 --noEmit",
+    "test": "vitest run --config vitest.config.ts",
+    "build": "pnpm -r build",
+    "lint": "biome check ."
+  },
+  "devDependencies": {
+    "@biomejs/biome": "2.6.12",
+    "@typescript/typescript6": "6.0.2",
+    "@vitest/coverage-v8": "5.1.2",
+    "temporal-polyfill": "1.0.9",
+    "typescript": "7.1.2",
+    "vite": "8.4.6",
+    "vitest": "5.1.2"
+  },
+  "agentmeshDependencyEvidence": [
+    { "component": "Next.js", "line": "16", "anchor": "开发文档 §4.5 / §16.1" },
+    { "component": "React", "line": "19", "anchor": "开发文档 §16.1 / §17.3" },
+    { "component": "TypeScript 7 原生 tsc + TS 6 bridge", "line": "7 / 6", "anchor": "开发文档 §4.5 / §16.5" },
+    { "component": "Vite", "line": "8", "anchor": "开发文档 §4.5 / §16.2" },
+    { "component": "Vitest", "line": "5.x", "anchor": "开发文档 §16.1 / §16.2" },
+    { "component": "React Flow", "line": "当前 GA 大版本线", "anchor": "开发文档 §4.5 / 应用场景 §13.1" },
+    { "component": "Zustand", "line": "当前 GA 大版本线", "anchor": "开发文档 §2.1 / §4.5" },
+    { "component": "TanStack Query", "line": "当前 GA 大版本线", "anchor": "开发文档 §2.1 / §4.5" },
+    { "component": "Tailwind CSS", "line": "当前 GA 大版本线", "anchor": "开发文档 §4.5" },
+    { "component": "Biome", "line": "当前 GA 大版本线", "anchor": "开发流程 §4.3" }
+  ]
+}

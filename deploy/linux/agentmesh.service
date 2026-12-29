@@ -1,0 +1,18 @@
+[Unit]
+Description=AgentMesh Orchestrator (Java 25 LTS + Spring Boot current GA; versions see docs §16)
+After=network.target postgresql.service redis.service kafka.service minio.service
+Requires=postgresql.service redis.service kafka.service minio.service
+
+[Service]
+Type=exec
+User=agentmesh
+WorkingDirectory=/opt/agentmesh
+ExecStart=${JAVA_HOME}/bin/java \
+    --enable-native-access=java.base \
+    -jar /opt/agentmesh/orchestrator.jar \
+    --spring.profiles.active=prod-linux
+Restart=on-failure
+RestartSec=10
+
+[Install]
+WantedBy=multi-user.target

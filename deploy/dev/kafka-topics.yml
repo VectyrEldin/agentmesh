@@ -1,0 +1,49 @@
+# Kafka 4.x KRaft 模式事件主题清单（逐字段对齐《开发文档》§5.4 原表，不新增、不改分区数）
+# Topic 命名与分区数纳入 GitOps，变更需 PR + 《开发流程》§6 门禁（§5.4 注）
+# Dev-Local 单机副本因子 1；Dep-C/D 由 overlay 提升至 >= 3（§5.4 注 / §3.5）
+defaults:
+  mode: kraft
+  replication_factor: 1
+  partition_assignor: CooperativeStickyAssignor
+  cleanup_policy: delete
+
+topics:
+  - name: agentmesh.workflow.events
+    partitions: 12
+    retention: 7d
+    retention_ms: 604800000
+    producer: Orchestrator
+    consumer_groups: [workflow-state, audit-writer]
+    note: 启用增量协作重平衡，减少 Rebalance 停顿
+
+  - name: agentmesh.audit.logs
+    partitions: 6
+    retention: 30d
+    retention_ms: 2592000000
+    producer: 审计切面
+    consumer_groups: [audit-aggregator]
+    note: 至少一次投递，写入前按 event_id 幂等
+
+  - name: agentmesh.eval.jobs
+    partitions: 3
+    retention: 3d
+    retention_ms: 259200000
+    producer: 提示词 GitOps
+    consumer_groups: [eval-runner]
+    note: 与业务 Topic 隔离，评估流量不影响主链路（Python 评估子系统消费）
+
+  - name: agentmesh.feedback
+    partitions: 3
+    retention: 14d
+    retention_ms: 1209600000
+    producer: 用户反馈 API
+    consumer_groups: [knowledge-distiller]
+    note: 反馈回流，见 §8.3
+
+  - name: agentmesh.plugin.events
+    partitions: 3
+    retention: 7d
+    retention_ms: 604800000
+    producer: 插件市场
+    consumer_groups: [plugin-loader]
+    note: 插件上架 / 下线 / 强制提升隔离档事件

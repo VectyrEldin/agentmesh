@@ -1,0 +1,97 @@
+# Dep-C 全栈拉起（开发文档 §3.3.1 行 613 / §13.2 行 1905）
+# 镜像 tag 锁同一 git-sha，禁 :latest；docker compose up -d --wait 等全栈 healthcheck。
+# 三档同源：git_sha 字段由 verify-*.evidence.yaml 与 agentmeshPolicy:baseline 硬断言。
+x-agentmesh-evidence:
+  declaration: anchor-only-not-declared
+  assertion_phase: "11"
+  tag_policy: git-sha
+  latest_forbidden: true
+  wait_policy: "docker compose up -d --wait"
+  full_stack_healthcheck: "orchestrator / postgres / redis / kafka / minio"
+  gateway: "SCG 随编排服务同源发布，无独立网关进程（§2.4 行 344）"
+  optional_edge_profile: "compose.apisix.yml（仅 Dep-C/D 可选，§2.4 行 360）"
+  same_source_assert: tools/assert_same_git_sha.sh
+  glibc_baseline: true
+  utc_temporal_hygiene: anchor-only-not-declared
+
+x-agentmesh-health: &agentmesh-health
+  interval: 10s
+  timeout: 3s
+  retries: 20
+  start_period: 20s
+
+services:
+  orchestrator:
+    image: "ghcr.io/agentmesh/orchestrator:${AGENTMESH_GIT_SHA:-0000000}"
+    environment:
+      TZ: UTC
+      AGENTMESH_DB_URL: ${AGENTMESH_DB_URL:-}
+      AGENTMESH_DB_USER: ${AGENTMESH_DB_USER:-}
+      AGENTMESH_DB_PASSWORD: ${AGENTMESH_DB_PASSWORD:-}
+      AGENTMESH_REDIS_HOST: redis
+      AGENTMESH_REDIS_PORT: "6379"
+      AGENTMESH_VECTOR_BACKEND: pgvector
+    ports:
+      - "127.0.0.1:8080:8080"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    healthcheck:
+      <<: *agentmesh-health
+      test: ["CMD-SHELL", "curl -fsS http://127.0.0.1:8080/actuator/health >/dev/null || exit 1"]
+    stop_grace_period: 45s
+    restart: on-failure
+
+  postgres:
+    image: ${AGENTMESH_PG_IMAGE:-pgvector/pgvector:pg18}
+    environment:
+      POSTGRES_DB: ${AGENTMESH_PG_DB:-agentmesh}
+      POSTGRES_USER: ${AGENTMESH_PG_USER:-agentmesh}
+      POSTGRES_PASSWORD: ${AGENTMESH_PG_PASSWORD:-}
+      TZ: UTC
+    volumes:
+      - pgdata:/var/lib/postgresql
+    healthcheck:
+      <<: *agentmesh-health
+      test: ["CMD-SHELL", "pg_isready -U ${AGENTMESH_PG_USER:-agentmesh} -d ${AGENTMESH_PG_DB:-agentmesh}"]
+
+  redis:
+    image: ${AGENTMESH_REDIS_IMAGE:-redis:8}
+    environment:
+      TZ: UTC
+    healthcheck:
+      <<: *agentmesh-health
+      test: ["CMD-SHELL", "redis-cli -p 6379 ping | grep -qx PONG"]
+
+  kafka:
+    image: ${AGENTMESH_KAFKA_IMAGE:-apache/kafka:4}
+    environment:
+      KAFKA_PROCESS_ROLES: "broker,controller"
+      KAFKA_NODE_ID: "1"
+      KAFKA_CONTROLLER_QUORUM_VOTERS: "1@kafka:9093"
+      KAFKA_LISTENERS: "PLAINTEXT://:9092,CONTROLLER://:9093"
+      KAFKA_ADVERTISED_LISTENERS: "PLAINTEXT://kafka:9092"
+      KAFKA_CONTROLLER_LISTENER_NAMES: "CONTROLLER"
+      TZ: UTC
+    healthcheck:
+      <<: *agentmesh-health
+      test: ["CMD-SHELL", "kafka-topics.sh --bootstrap-server localhost:9092 --list >/dev/null 2>&1"]
+
+  minio:
+    image: ${AGENTMESH_MINIO_IMAGE:-minio/minio}
+    command: ["server", "/data", "--console-address", ":9001"]
+    environment:
+      MINIO_ROOT_USER: ${AGENTMESH_MINIO_USER:-}
+      MINIO_ROOT_PASSWORD: ${AGENTMESH_MINIO_PASSWORD:-}
+      TZ: UTC
+    volumes:
+      - miniodata:/data
+    healthcheck:
+      <<: *agentmesh-health
+      test: ["CMD-SHELL", "curl -fsS http://localhost:9000/minio/health/live >/dev/null || exit 1"]
+
+volumes:
+  pgdata:
+  miniodata:

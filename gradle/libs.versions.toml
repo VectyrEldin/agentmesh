@@ -1,0 +1,33 @@
+# 版本策略（开发文档 §16）：跟随各项目当前 GA / LTS 大版本线，不锁精确补丁号。
+# 可复现性由本 catalog + gradle.lockfile / pnpm-lock.yaml / uv.lock 承担；
+# 升级走 chore(deps) PR + version-drift + agentmeshPolicy 门禁，不钉日补丁号。
+[versions]
+java = "25"
+springBoot = "4.2.1"
+springAi = "2.1.1"
+springCloud = "2026.0.1"
+springSecurity = "7.2.1"
+springModulith = "2.2.0"
+reactor = "3.9.1"
+flyway = "13.15.0"
+postgresql = "42.7.15"
+
+[libraries]
+spring-boot-dependencies = { module = "org.springframework.boot:spring-boot-dependencies", version.ref = "springBoot" }
+spring-ai-bom = { module = "org.springframework.ai:spring-ai-bom", version.ref = "springAi" }
+spring-cloud-dependencies = { module = "org.springframework.cloud:spring-cloud-dependencies", version.ref = "springCloud" }
+spring-modulith-bom = { module = "org.springframework.modulith:spring-modulith-bom", version.ref = "springModulith" }
+spring-boot-starter-web = { module = "org.springframework.boot:spring-boot-starter-web" }
+spring-boot-starter-actuator = { module = "org.springframework.boot:spring-boot-starter-actuator" }
+spring-boot-starter-test = { module = "org.springframework.boot:spring-boot-starter-test" }
+spring-boot-starter-opentelemetry = { module = "org.springframework.boot:spring-boot-starter-opentelemetry" }
+spring-security-oauth2-authorization-server = { module = "org.springframework.security:spring-security-oauth2-authorization-server", version.ref = "springSecurity" }
+spring-modulith-core = { module = "org.springframework.modulith:spring-modulith-core", version.ref = "springModulith" }
+spring-ai-client-chat = { module = "org.springframework.ai:spring-ai-client-chat" }
+reactor-core = { module = "io.projectreactor:reactor-core", version.ref = "reactor" }
+flyway-core = { module = "org.flywaydb:flyway-core", version.ref = "flyway" }
+flyway-database-postgresql = { module = "org.flywaydb:flyway-database-postgresql", version.ref = "flyway" }
+postgresql = { module = "org.postgresql:postgresql", version.ref = "postgresql" }
+
+[plugins]
+spring-boot = { id = "org.springframework.boot", version.ref = "springBoot" }

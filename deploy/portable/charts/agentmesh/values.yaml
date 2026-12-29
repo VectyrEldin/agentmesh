@@ -1,0 +1,36 @@
+# Helm 默认值 — 文档给定项 + 证据位（§3.4 行 640–647 / §3.3 行 580–600 / 疑问 4 A）
+x-agentmesh-evidence:
+  declaration: anchor-only-not-declared
+  assertion_phase: "11"
+  diff_minimization: "prod overlay 若 50 个 patch、dev 只有 2 个，说明抽象错了（§3.4 行 642）"
+  chart_and_image_unchanged: true
+
+image:
+  tag: git-sha
+  latest_forbidden: true
+  chart_version_pinned: true
+
+podSecurity:
+  runAsNonRoot: true
+  readOnlyRootFilesystem: true
+  tmpEmptyDir: true
+  allowPrivilegeEscalation: false
+  dropAll: true
+
+probes:
+  liveness: /actuator/health/liveness
+  readiness: /actuator/health/readiness
+  health_probes_enabled: true
+
+shutdown:
+  springTimeoutPerShutdownPhase: 30s
+  terminationGracePeriodSeconds: 45
+  preStopSleepSeconds: 5
+  rule: "terminationGracePeriodSeconds 必须大于 Spring 超时并计入 preStop sleep 5（§3.3 行 599）"
+
+resilience:
+  pdb: anchor-only-not-declared
+  syncWaveOrder: anchor-only-not-declared
+  hpa: "禁止手写 HPA 与 KEDA ScaledObject 并存（§3.4 行 645 / D62）"
+
+configCarrier: "ConfigMap（非敏感）+ External Secrets（密钥，§3.6 行 701）"

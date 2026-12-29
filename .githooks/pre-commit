@@ -1,0 +1,12 @@
+#!/usr/bin/env bash
+# 本机预提交钩子（开发文档 §16.8 / 开发流程 §4.3）：与 CI / 发布前校验调用同一规则集。
+# 启用：git config core.hooksPath .githooks
+set -euo pipefail
+
+if REPO="$(git rev-parse --show-toplevel 2>/dev/null)"; then
+  cd "${REPO}"
+else
+  cd "$(dirname "$0")/.."
+fi
+
+./gradlew policyCheck --no-daemon

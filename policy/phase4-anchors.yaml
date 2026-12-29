@@ -1,0 +1,75 @@
+# 阶段 4 证据位登记（承阶段 3 文件 43 口径）
+# 只登记「已启用落点 / CI 断言 / 验收用例」三元组落点，不提前声明启用；
+# Phase 11 做 §16.5 全项断言，避免 feature-adoption「声明未启用即失败」（§14 / §16.9）
+version: 1
+scope: phase-5-frontend-canvas-skeleton
+declaration: anchor-only-not-declared
+assertion_phase: 11
+
+rules:
+  baseline:
+    - anchor: frontend/package.json + frontend/.npmrc + frontend/.nvmrc
+      ci_assertion: engines >=26 <27 / packageManager pnpm@12 / engine-strict=true / nvmrc 26 四者一致
+      acceptance: init-dev.sh 步骤 1（开发流程 §3.2）
+    - anchor: frontend/pnpm-workspace.yaml
+      ci_assertion: 双包 workspace:* + 显式 allowBuilds；锁文件一致性；另一包管理器锁文件禁止入库
+      acceptance: pnpm install --frozen-lockfile（以官方契约执行令补齐坐标 + 本机生成 lock 为前提）
+    - anchor: pnpm-lock.yaml（本机首次安装生成后入库）+ 发布期 digest 清单
+      ci_assertion: GA/LTS 大版本线 / 主版本下限 / 官方 advisory 安全下限 / 非浮动镜像标签 / 三档 git-sha 同源硬断言
+      acceptance: verify-policy
+
+  no-preview:
+    - anchor: frontend/** + .github/workflows/*.yml + Dockerfile
+      ci_assertion: 零预览项、零实验开关、零实验编译器、零实验运行时路径；旧请求入口文件名命中即失败；
+        TS 预览期包名零命中；Next 实验项零命中；Vite 实验模式零命中
+      acceptance: 阶段 4 共 30 份文件逐文件核对；不扫 docs/**
+
+  no-deprecated:
+    - anchor: frontend/**/*.ts + frontend/*.json
+      ci_assertion: 旧序列化包 / 旧请求入口 / 已移除项零命中；按名解析工具零命中（跨栈）；
+        spring-boot-properties-migrator 与 ESLint deprecation 双线零命中
+      acceptance: 预提交钩子 + CI 双执行（开发流程 §4.3）
+
+  feature-adoption:
+    - feature: React Compiler + Cache Components 显式启用
+      enabled_at: frontend/web-console/next.config.ts
+      ci_assertion: 两项配置断言 + 零额外配置字段 + 零实验开关
+      acceptance: config.spec.ts 显式启用用例；跨租户缓存隔离用例（Phase 11）
+    - feature: proxy.ts 正式请求边界
+      enabled_at: frontend/web-console/proxy.ts
+      ci_assertion: 旧请求入口命中即失败 + 租户头透传 + UTC 标记
+      acceptance: config.spec.ts 校验与透传用例
+    - feature: TS 7 原生 tsc + TS 6 bridge 双线
+      enabled_at: frontend/scripts/typeCheckContract.ts + dual-type-check.sh + tsconfig.base.json
+      ci_assertion: 两条独立钩子 + 双线诊断一致性比对 + strict / noUncheckedIndexedAccess 断言
+      acceptance: config.spec.ts 双线契约用例 + 双线诊断一致性用例
+    - feature: Temporal 与全档 UTC
+      enabled_at: frontend/shared/contracts.ts + frontend/biome.json
+      ci_assertion: 裸日期全局禁用断言 + UTC 时间标记 + 时区无关时间断言
+      acceptance: utc.spec.ts
+    - feature: uuidv7() 主键局部性
+      enabled_at: 阶段 2 V1__init.sql（PG DEFAULT）+ frontend/shared/contracts.ts 证据位
+      ci_assertion: 主键局部性断言 + 前端零自行 uuid 算法断言
+      acceptance: utc.spec.ts 证据位用例
+    - feature: Zustand 三 slice 与服务端数据分层
+      enabled_at: frontend/web-console/state/slices.ts + app/workflows/page.ts
+      ci_assertion: 服务端数据不得写入 UI 状态层静态检查
+      acceptance: config.spec.ts 边界用例
+    - feature: 画布节点注册表与 StateGraph 一一映射
+      enabled_at: frontend/flow-canvas/nodeRegistry.ts
+      ci_assertion: 六类映射静态检查
+      acceptance: editor.spec.ts
+    - feature: 复杂度预检九维 + complexityWarning + 不阻断
+      enabled_at: frontend/flow-canvas/complexityPrecheck.ts + app/workflows/actions.ts
+      ci_assertion: 九维断言 + 标记写入开发流程 §10 检查项 + 发布恒定通过
+      acceptance: complexityPrecheck.spec.ts + config.spec.ts 发布用例
+    - feature: Vite 8 / Vitest 5.x / pnpm 12 / Biome
+      enabled_at: frontend/flow-canvas/package.json + frontend/vitest.contract.ts + frontend/biome.json
+      ci_assertion: 构建与类型检查分离、Browser Mode 组件级 E2E、覆盖率、--prod deploy 剔除开发依赖；
+        no-restricted-globals 等价性验证（R4 / Phase 5 前半）
+      acceptance: 构建耗时与产物体积基准、双线诊断一致性、构建回归（§16.5 行 2183–2187）
+
+  spring-official:
+    - anchor: 承阶段 3 文件 43（单一栈 / 内置授权服务器模块 / OTel starter / SessionPort 仅 PG 适配 / Modulith 边界）
+      ci_assertion: 后端五规则集断言不变；前端零第三方编排栈残留；自研 StateGraph 维持不动
+      acceptance: 阶段 3 单一栈回归 + 阶段 4 节点注册表映射用例

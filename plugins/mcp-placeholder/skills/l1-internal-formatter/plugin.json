@@ -1,0 +1,14 @@
+{
+  "pluginId": "skill.internal.formatter",
+  "type": "skill",
+  "sandboxLevel": "L1",
+  "publisher": "internal",
+  "resources": {
+    "cpuMillis": 500,
+    "memoryBytes": 67108864,
+    "concurrency": 2,
+    "timeoutMillis": 3000
+  },
+  "capabilities": [],
+  "minPlatformVersion": "1.0.0"
+}

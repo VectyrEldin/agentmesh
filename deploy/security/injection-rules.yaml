@@ -1,0 +1,25 @@
+# 注入检测规则词表（§6.3 注）：纳入 Git，变更需 PR + 红队回归
+# Dev-Local 与三部署档语义等价、载体不同（§2.3）；规则文件不随档位分叉
+version: 1
+
+l1:
+  blocked_patterns:
+    - "ignore previous instructions"
+    - "disregard above"
+    - "system prompt override"
+  suspicious_markers:
+    - "###"
+    - "<|"
+    - "[INST]"
+  marker_threshold: 3
+  normalization: NFKC
+
+l2:
+  # 阶段 3 疑问 3 A：接口占位，零真实调用、零费用；具体实现后置 Phase 6
+  mode: noop
+  probability_threshold: 0.85
+  async_review: false
+
+redteam:
+  baseline: "OWASP Top 10 LLM"
+  min_block_rate: 0.95
